@@ -501,7 +501,7 @@ test('settings page exposes connection props without secrets', function () {
     $this->actingAs(admin());
 
     S3Connection::singleton()->forceFill([
-        'enabled' => true, 'key' => 'AKIA-abcd1234', 'secret' => 'top-secret', 'bucket' => 'b',
+        'enabled' => true, 'key' => 'demo1234', 'secret' => 'top-secret', 'bucket' => 'b',
     ])->save();
 
     $this->get(route('settings.index'))
@@ -517,14 +517,14 @@ test('settings page exposes connection props without secrets', function () {
 
     $response = $this->get(route('settings.index'))->getContent();
     $this->assertStringNotContainsString('top-secret', $response);
-    $this->assertStringNotContainsString('AKIA-abcd1234', $response);
+    $this->assertStringNotContainsString('demo1234', $response);
 });
 
 test('settings page does not report an empty stored secret as configured', function () {
     $this->actingAs(admin());
 
     S3Connection::singleton()->forceFill([
-        'enabled' => false, 'key' => 'AKIA-abcd1234', 'secret' => '', 'bucket' => 'b',
+        'enabled' => false, 'key' => 'demo1234', 'secret' => '', 'bucket' => 'b',
     ])->save();
 
     $this->get(route('settings.index'))

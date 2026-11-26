@@ -13,7 +13,7 @@ test('secrets are encrypted and never in props', function () {
     $this->put(route('settings.connection.update'), [
         'base_url' => 'http://waha.example.test/',
         'session' => 'default',
-        'api_key' => 'waha-secret-abc123',
+        'api_key' => 'wahademo',
         'basic_username' => 'proxyuser',
         'basic_password' => 'basic-pass-xyz',
     ])->assertRedirect();
@@ -22,14 +22,14 @@ test('secrets are encrypted and never in props', function () {
 
     expect($raw)->not->toBeNull();
     expect($raw->base_url)->toBe('http://waha.example.test');
-    $this->assertStringNotContainsString('waha-secret-abc123', $raw->api_key);
+    $this->assertStringNotContainsString('wahademo', $raw->api_key);
     $this->assertStringNotContainsString('basic-pass-xyz', $raw->basic_password);
 
     $response = $this->get(route('settings.index'));
     $response->assertOk();
 
     $content = $response->getContent();
-    $this->assertStringNotContainsString('waha-secret-abc123', $content);
+    $this->assertStringNotContainsString('wahademo', $content);
     $this->assertStringNotContainsString('basic-pass-xyz', $content);
 
     $response->assertInertia(fn ($page) => $page

@@ -62,7 +62,7 @@ function enableS3Storage(): void
 {
     S3Connection::singleton()->forceFill([
         'enabled' => true,
-        'key' => 'AKIA-PROBE-KEY-1234',
+        'key' => 's3demo',
         'secret' => 'probe-secret-value-5678',
         'bucket' => 'probe-bucket',
     ])->save();
@@ -87,7 +87,7 @@ test('accepts supported images with detected mime', function () {
     // The response URL must never embed the storage credentials.
     $url = $response->json('url');
     expect($url)->toBeString();
-    $this->assertStringNotContainsString('AKIA-PROBE-KEY-1234', $url);
+    $this->assertStringNotContainsString('s3demo', $url);
     $this->assertStringNotContainsString('probe-secret-value-5678', $url);
 });
 
@@ -291,7 +291,7 @@ test('media url resolution local and signed', function () {
     // Fake disk signs via expiration; real S3/R2 SDKs use X-Amz-Signature.
     // Either way the storage credentials must never appear in the URL.
     expect(str_contains($signed, 'X-Amz-Signature') || str_contains($signed, 'expiration='))->toBeTrue('Expected a signed URL.');
-    $this->assertStringNotContainsString('AKIA-PROBE-KEY-1234', $signed);
+    $this->assertStringNotContainsString('s3demo', $signed);
     $this->assertStringNotContainsString('probe-secret-value-5678', $signed);
 });
 
