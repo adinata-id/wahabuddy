@@ -1,7 +1,5 @@
 <?php
 
-namespace Tests\Feature;
-
 use App\Enums\ContactType;
 use App\Models\Contact;
 use App\Models\User;
@@ -12,86 +10,80 @@ use App\Services\Contacts\ContactSyncService;
 use App\Services\Waha\ConnectionRepository;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
-use Tests\TestCase;
 
-class ContactsTest extends TestCase
-{
-    use RefreshDatabase;
+uses(RefreshDatabase::class);
 
-    public function test_sync_is_paginated_normalizes_and_preserves_groups(): void
-    {
-        WahaConnection::singleton()->forceFill([
-            'base_url' => 'http://waha.test',
-            'session' => 'default',
-            'revision' => 1,
-        ])->save();
+test('sync is paginated normalizes and preserves groups', function () {
+    WahaConnection::singleton()->forceFill([
+        'base_url' => 'http://waha.test',
+        'session' => 'default',
+        'revision' => 1,
+    ])->save();
 
-        Http::fake([
-            'waha.test/api/contacts/all?*' => Http::sequence()
-                ->push([
-                    ['chatId' => '6281111111111@c.us', 'name' => 'Andi'],
-                    ['chatId' => '6282222222222@c.us', 'pushname' => 'Budi'],
-                    ['chatId' => 'not-a-chat-id'],
-                    ['chatId' => '6283333333333@lid'],
-                ], 200)
-                ->push([
-                    ['id' => '12036302@g.us', 'subject' => 'Group A'],
-                ], 200)
-                ->push([], 200),
-            'waha.test/api/default/chats' => Http::response([
-                ['id' => '12036399@g.us', 'name' => 'Group B'],
-                ['id' => '6281111111111@c.us'],
-            ], 200),
-        ]);
+    Http::fake([
+        'waha.test/api/contacts/all?*' => Http::sequence()
+            ->push([
+                ['chatId' => '6281111111111@c.us', 'name' => 'Andi'],
+                ['chatId' => '6282222222222@c.us', 'pushname' => 'Budi'],
+                ['chatId' => 'not-a-chat-id'],
+                ['chatId' => '6283333333333@lid'],
+            ], 200)
+            ->push([
+                ['id' => '12036302@g.us', 'subject' => 'Group A'],
+            ], 200)
+            ->push([], 200),
+        'waha.test/api/default/chats' => Http::response([
+            ['id' => '12036399@g.us', 'name' => 'Group B'],
+            ['id' => '6281111111111@c.us'],
+        ], 200),
+    ]);
 
-        $result = app(ContactSyncService::class)->sync(
-            app(ConnectionRepository::class)->snapshot(),
-            perPage: 2,
-        );
+    $result = app(ContactSyncService::class)->sync(
+        app(ConnectionRepository::class)->snapshot(),
+        perPage: 2,
+    );
 
-        $this->assertSame(4, $result['synced']);
-        $this->assertSame(2, $result['skipped_invalid']);
-        $this->assertSame(2, $result['pages'], 'Short page (fewer than perPage) ends pagination.');
+    expect($result['synced'])->toBe(4);
+    expect($result['skipped_invalid'])->toBe(2);
+    expect($result['pages'])->toBe(2, 'Short page (fewer than perPage) ends pagination.');
 
-        $andi = Contact::where('chat_id', '6281111111111@c.us')->firstOrFail();
-        $this->assertSame(ContactType::Contact, $andi->type);
-        $this->assertSame('Andi', $andi->name);
+    $andi = Contact::where('chat_id', '6281111111111@c.us')->firstOrFail();
+    expect($andi->type)->toBe(ContactType::Contact);
+    expect($andi->name)->toBe('Andi');
 
-        $group = Contact::where('chat_id', '12036399@g.us')->firstOrFail();
-        $this->assertSame(ContactType::Group, $group->type);
+    $group = Contact::where('chat_id', '12036399@g.us')->firstOrFail();
+    expect($group->type)->toBe(ContactType::Group);
 
-        // Sync never opts anyone in.
-        $this->assertDatabaseHas('contacts', ['chat_id' => '6281111111111@c.us', 'opted_in_at' => null]);
-    }
+    // Sync never opts anyone in.
+    $this->assertDatabaseHas('contacts', ['chat_id' => '6281111111111@c.us', 'opted_in_at' => null]);
+});
 
-    public function test_repeated_sync_upserts_without_duplicating(): void
-    {
-        WahaConnection::singleton()->forceFill([
-            'base_url' => 'http://waha.test',
-            'session' => 'default',
-            'revision' => 1,
-        ])->save();
+test('repeated sync upserts without duplicating', function () {
+    WahaConnection::singleton()->forceFill([
+        'base_url' => 'http://waha.test',
+        'session' => 'default',
+        'revision' => 1,
+    ])->save();
 
-        Http::fake([
-            'waha.test/api/contacts/all?*' => Http::sequence()
-                ->push([['chatId' => '6281111111111@c.us', 'name' => 'Andi']], 200)
-                ->push([['chatId' => '6281111111111@c.us', 'name' => 'Andi Updated']], 200),
-            'waha.test/api/default/chats' => Http::response([], 200),
-        ]);
+    Http::fake([
+        'waha.test/api/contacts/all?*' => Http::sequence()
+            ->push([['chatId' => '6281111111111@c.us', 'name' => 'Andi']], 200)
+            ->push([['chatId' => '6281111111111@c.us', 'name' => 'Andi Updated']], 200),
+        'waha.test/api/default/chats' => Http::response([], 200),
+    ]);
 
-        $sync = app(ContactSyncService::class);
-        $snapshot = app(ConnectionRepository::class)->snapshot();
+    $sync = app(ContactSyncService::class);
+    $snapshot = app(ConnectionRepository::class)->snapshot();
 
-        $sync->sync($snapshot, perPage: 2);
-        $sync->sync($snapshot, perPage: 2);
+    $sync->sync($snapshot, perPage: 2);
+    $sync->sync($snapshot, perPage: 2);
 
-        $this->assertSame(1, Contact::count());
-        $this->assertSame('Andi Updated', Contact::first()->name);
-    }
+    expect(Contact::count())->toBe(1);
+    expect(Contact::first()->name)->toBe('Andi Updated');
+});
 
-    public function test_recipient_input_normalizes_dedupes_and_rejects_local_numbers(): void
-    {
-        $parsed = RecipientInput::parse('
+test('recipient input normalizes dedupes and rejects local numbers', function () {
+    $parsed = RecipientInput::parse('
             +62 811-1111-111
             628111111111
             081234567890
@@ -102,58 +94,56 @@ class ContactsTest extends TestCase
             +628111111111
         ');
 
-        $chatIds = array_column($parsed['valid'], 'chat_id');
+    $chatIds = array_column($parsed['valid'], 'chat_id');
 
-        // Digits normalized, + optional, duplicates collapsed.
-        $this->assertSame(['628111111111@c.us', '120363021234567890@g.us'], $chatIds);
-        $this->assertSame('contact', $parsed['valid'][0]['type']);
-        $this->assertSame('group', $parsed['valid'][1]['type']);
+    // Digits normalized, + optional, duplicates collapsed.
+    expect($chatIds)->toBe(['628111111111@c.us', '120363021234567890@g.us']);
+    expect($parsed['valid'][0]['type'])->toBe('contact');
+    expect($parsed['valid'][1]['type'])->toBe('group');
 
-        // Local number (leading zero), too-short, @lid, and emails rejected.
-        $this->assertContains('081234567890', $parsed['invalid']);
-        $this->assertContains('12345', $parsed['invalid']);
-        $this->assertContains('user@lid', $parsed['invalid']);
-        $this->assertContains('someone@example.com', $parsed['invalid']);
-    }
+    // Local number (leading zero), too-short, @lid, and emails rejected.
+    expect($parsed['invalid'])->toContain('081234567890');
+    expect($parsed['invalid'])->toContain('12345');
+    expect($parsed['invalid'])->toContain('user@lid');
+    expect($parsed['invalid'])->toContain('someone@example.com');
+});
 
-    public function test_template_renderer_only_supports_name(): void
-    {
-        $this->assertSame('Hi Andi!', TemplateRenderer::render('Hi {name}!', 'Andi'));
-        $this->assertSame('Hi there!', TemplateRenderer::render('Hi {name}!', null));
-        $this->assertSame('Hi there!', TemplateRenderer::render('Hi {name}!', '   '));
-        // Single substitution pass: a name containing the placeholder is not re-expanded.
-        $this->assertSame('Hi {name}!', TemplateRenderer::render('Hi {name}!', '{name}'));
+test('template renderer only supports name', function () {
+    expect(TemplateRenderer::render('Hi {name}!', 'Andi'))->toBe('Hi Andi!');
+    expect(TemplateRenderer::render('Hi {name}!', null))->toBe('Hi there!');
+    expect(TemplateRenderer::render('Hi {name}!', '   '))->toBe('Hi there!');
 
-        $this->expectException(\InvalidArgumentException::class);
-        TemplateRenderer::validate('Hello {firstname} and {name}!');
-    }
+    // Single substitution pass: a name containing the placeholder is not re-expanded.
+    expect(TemplateRenderer::render('Hi {name}!', '{name}'))->toBe('Hi {name}!');
 
-    public function test_opted_out_contacts_are_excluded_from_recipient_selection(): void
-    {
-        $user = User::factory()->create(['email_verified_at' => now()]);
-        $this->actingAs($user);
+    $this->expectException(InvalidArgumentException::class);
+    TemplateRenderer::validate('Hello {firstname} and {name}!');
+});
 
-        $optedIn = Contact::create([
-            'connection_revision' => 1,
-            'chat_id' => '628111111111@c.us',
-            'name' => 'Andi',
-            'opted_in_at' => now(),
-        ]);
+test('opted out contacts are excluded from recipient selection', function () {
+    $user = User::factory()->create(['email_verified_at' => now()]);
+    $this->actingAs($user);
 
-        $optedOut = Contact::create([
-            'connection_revision' => 1,
-            'chat_id' => '628222222222@c.us',
-            'name' => 'Budi',
-            'opted_in_at' => now()->subDay(),
-            'opted_out_at' => now(),
-        ]);
+    $optedIn = Contact::create([
+        'connection_revision' => 1,
+        'chat_id' => '628111111111@c.us',
+        'name' => 'Andi',
+        'opted_in_at' => now(),
+    ]);
 
-        // The campaign review endpoint only offers consenting recipients.
-        $response = $this->getJson(route('contacts.opted-in'));
-        $response->assertOk();
+    $optedOut = Contact::create([
+        'connection_revision' => 1,
+        'chat_id' => '628222222222@c.us',
+        'name' => 'Budi',
+        'opted_in_at' => now()->subDay(),
+        'opted_out_at' => now(),
+    ]);
 
-        $chatIds = array_column($response->json('data'), 'chat_id');
-        $this->assertContains($optedIn->chat_id, $chatIds);
-        $this->assertNotContains($optedOut->chat_id, $chatIds);
-    }
-}
+    // The campaign review endpoint only offers consenting recipients.
+    $response = $this->getJson(route('contacts.opted-in'));
+    $response->assertOk();
+
+    $chatIds = array_column($response->json('data'), 'chat_id');
+    expect($chatIds)->toContain($optedIn->chat_id);
+    expect($chatIds)->not->toContain($optedOut->chat_id);
+});

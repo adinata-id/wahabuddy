@@ -1,60 +1,51 @@
 <?php
 
-namespace Tests\Feature;
-
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
-use Tests\TestCase;
 
-class AdminAccessTest extends TestCase
-{
-    use RefreshDatabase;
+uses(RefreshDatabase::class);
 
-    public function test_guest_cannot_access_settings(): void
-    {
-        $this->get('/settings')->assertRedirect('/login');
+test('guest cannot access settings', function () {
+    $this->get('/settings')->assertRedirect('/login');
 
-        $this->assertGuest();
-    }
+    $this->assertGuest();
+});
 
-    public function test_public_registration_is_disabled(): void
-    {
-        $this->get('/register')->assertNotFound();
+test('public registration is disabled', function () {
+    $this->get('/register')->assertNotFound();
 
-        $this->post('/register', [
-            'name' => 'Intruder',
-            'email' => 'intruder@example.com',
-            'password' => 'password',
-            'password_confirmation' => 'password',
-        ])->assertNotFound();
+    $this->post('/register', [
+        'name' => 'Intruder',
+        'email' => 'intruder@example.com',
+        'password' => 'password',
+        'password_confirmation' => 'password',
+    ])->assertNotFound();
 
-        $this->assertDatabaseCount('users', 0);
-    }
+    $this->assertDatabaseCount('users', 0);
+});
 
-    public function test_admin_command_does_not_reset_existing_password(): void
-    {
-        $this->artisan('wahabuddy:admin')
-            ->expectsQuestion('Name', 'Admin')
-            ->expectsQuestion('Email address', 'admin@example.com')
-            ->expectsQuestion('Password', 'original-password')
-            ->expectsOutputToContain('Admin account created');
+test('admin command does not reset existing password', function () {
+    $this->artisan('wahabuddy:admin')
+        ->expectsQuestion('Name', 'Admin')
+        ->expectsQuestion('Email address', 'admin@example.com')
+        ->expectsQuestion('Password', 'original-password')
+        ->expectsOutputToContain('Admin account created');
 
-        $user = User::where('email', 'admin@example.com')->firstOrFail();
-        $originalHash = $user->password;
+    $user = User::where('email', 'admin@example.com')->firstOrFail();
+    $originalHash = $user->password;
 
-        $this->assertTrue(Hash::check('original-password', $originalHash));
-        $this->assertNotNull($user->email_verified_at);
+    expect(Hash::check('original-password', $originalHash))->toBeTrue();
+    expect($user->email_verified_at)->not->toBeNull();
 
-        // Re-running the command must not silently change the stored password.
-        $this->artisan('wahabuddy:admin')
-            ->expectsQuestion('Name', 'Admin')
-            ->expectsQuestion('Email address', 'admin@example.com')
-            ->expectsOutputToContain('already exists')
-            ->assertSuccessful();
+    // Re-running the command must not silently change the stored password.
+    $this->artisan('wahabuddy:admin')
+        ->expectsQuestion('Name', 'Admin')
+        ->expectsQuestion('Email address', 'admin@example.com')
+        ->expectsOutputToContain('already exists')
+        ->assertSuccessful();
 
-        $this->assertSame($originalHash, $user->fresh()->password);
-        $this->assertTrue(Hash::check('original-password', $user->fresh()->password));
-        $this->assertDatabaseCount('users', 1);
-    }
-}
+    expect($user->fresh()->password)->toBe($originalHash);
+    expect(Hash::check('original-password', $user->fresh()->password))->toBeTrue();
+    $this->assertDatabaseCount('users', 1);
+});

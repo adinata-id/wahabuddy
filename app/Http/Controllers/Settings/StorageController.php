@@ -195,6 +195,7 @@ class StorageController extends Controller
     private function plainAttribute(S3Connection $row, string $attribute): ?string
     {
         try {
+            /** @throws DecryptException */
             return $row->{$attribute};
         } catch (DecryptException) {
             return null;
