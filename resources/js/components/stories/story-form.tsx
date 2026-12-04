@@ -58,7 +58,8 @@ export function StoryForm({ story, displayTimezone }: Props) {
         background_color: story?.background_color ?? '#38b42f',
         font: story?.font ?? 1,
         media_file_id: story?.media ? String(story.media.id) : '',
-        scheduled_at: '',
+        // Wall-clock time in the display timezone, the format datetime-local expects.
+        scheduled_at: story?.scheduled_at_display.replace(' ', 'T') ?? '',
         timezone: displayTimezone,
     });
 
@@ -123,16 +124,17 @@ export function StoryForm({ story, displayTimezone }: Props) {
             text: data.text || null,
         }));
 
-        form.post(
-            story ? updateRoute.url({ story: story.id }) : storeRoute.url(),
-            {
-                preserveScroll: true,
-                onSuccess: () =>
-                    toast.success(
-                        story ? 'Story updated.' : 'Story scheduled.',
-                    ),
-            },
-        );
+        const options = {
+            preserveScroll: true,
+            onSuccess: () =>
+                toast.success(story ? 'Story updated.' : 'Story scheduled.'),
+        };
+
+        if (story) {
+            form.put(updateRoute.url({ story: story.id }), options);
+        } else {
+            form.post(storeRoute.url(), options);
+        }
     };
 
     return (

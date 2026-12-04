@@ -1,0 +1,5 @@
+5a3f1e8 test(fixtures): replace synthetic values with explicit demo values
+a819baf feat: add pestphp testing framework and update dependencies
+80ea280 chore(deps): bump github-actions group (checkout v7, setup-node v7, gitleaks-action v3)
+85dbdb1 style: format account-management docs for vite-plus check
+00b8ac5 docs: plan managed accounts and role access
