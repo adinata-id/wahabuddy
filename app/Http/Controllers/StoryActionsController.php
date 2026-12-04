@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\Stories\ResolveStory;
 use App\Enums\StoryStatus;
+use App\Jobs\SendStoryJob;
 use App\Models\Story;
 use App\Services\Waha\ConnectionRepository;
 use App\Services\Waha\Exceptions\WahaRequestException;
@@ -58,6 +59,61 @@ class StoryActionsController extends Controller
         ]);
 
         return back()->with('status', 'story-retried');
+    }
+
+    /**
+     * Send now: skip the remaining schedule and queue the send immediately.
+     * The admin's click confirms the current connection target (lifting a
+     * revision hold) and opens a fresh attempt cycle. HTTP still runs on the
+     * queue, never inside this request (spec G2).
+     */
+    public function sendNow(Story $story): RedirectResponse
+    {
+        $sendable = [StoryStatus::Pending, StoryStatus::Failed, StoryStatus::FailedMax, StoryStatus::Expired, StoryStatus::Canceled];
+
+        if (! in_array($story->status, $sendable, true)) {
+            return back()->withErrors(['story' => 'Only pending, failed, expired, or canceled stories can be sent now.']);
+        }
+
+        if ($this->mediaPurged($story)) {
+            return back()->withErrors(['story' => 'The media for this story was removed by cleanup; duplicate the story with a fresh upload to send it again.']);
+        }
+
+        $connection = app(ConnectionRepository::class)->current();
+        $previousSchedule = $story->scheduled_at;
+
+        $updated = Story::query()
+            ->whereKey($story->id)
+            ->whereIn('status', array_map(fn (StoryStatus $status) => $status->value, $sendable))
+            ->update([
+                'status' => StoryStatus::Pending->value,
+                'scheduled_at' => now(),
+                'attempts' => 0,
+                'next_attempt_at' => null,
+                'attempt_token' => null,
+                'sending_started_at' => null,
+                'last_error' => null,
+                'last_error_code' => null,
+                'connection_revision' => $connection->revision,
+            ]);
+
+        // A worker claimed or another admin acted between load and update.
+        if ($updated === 0) {
+            return back()->withErrors(['story' => 'The story changed state in the meantime; reload and try again.']);
+        }
+
+        $story->logs()->create([
+            'event' => 'send_now',
+            'message' => 'Admin requested an immediate send.',
+            'context' => [
+                'previous_scheduled_at' => $previousSchedule?->toIso8601String(),
+                'connection_revision' => $connection->revision,
+            ],
+        ]);
+
+        SendStoryJob::dispatch($story->id);
+
+        return back()->with('status', 'story-send-now');
     }
 
     /**

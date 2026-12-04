@@ -56,6 +56,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::post('stories/{story}/retry', [StoryActionsController::class, 'retry'])
         ->middleware('throttle:20,1')->name('stories.retry');
+    Route::post('stories/{story}/send-now', [StoryActionsController::class, 'sendNow'])
+        ->middleware('throttle:20,1')->name('stories.send-now');
     Route::post('stories/bulk', [StoryActionsController::class, 'bulk'])
         ->middleware('throttle:20,1')->name('stories.bulk');
     Route::post('stories/{story}/resolve', [StoryActionsController::class, 'resolve'])
