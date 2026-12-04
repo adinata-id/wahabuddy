@@ -1,19 +1,19 @@
-import { useState } from "react";
-import { Head, Link, useForm } from "@inertiajs/react";
-import { Pencil, RotateCcw, Send, Trash, Trash2, XCircle } from "lucide-react";
-import { toast } from "sonner";
-import ConfirmDialog from "@/components/confirm-dialog";
-import { StatusBadge } from "@/components/status-badge";
-import { Button } from "@/components/ui/button";
+import { useEffect, useState } from 'react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Pencil, RotateCcw, Send, Trash, Trash2, XCircle } from 'lucide-react';
+import { toast } from 'sonner';
+import ConfirmDialog from '@/components/confirm-dialog';
+import { StatusBadge } from '@/components/status-badge';
+import { Button } from '@/components/ui/button';
 import {
     Card,
     CardContent,
     CardDescription,
     CardHeader,
     CardTitle,
-} from "@/components/ui/card";
-import { Label } from "@/components/ui/label";
-import { Spinner } from "@/components/ui/spinner";
+} from '@/components/ui/card';
+import { Label } from '@/components/ui/label';
+import { Spinner } from '@/components/ui/spinner';
 import {
     Table,
     TableBody,
@@ -21,19 +21,19 @@ import {
     TableHead,
     TableHeader,
     TableRow,
-} from "@/components/ui/table";
-import { Textarea } from "@/components/ui/textarea";
-import { cancel as cancelRoute } from "@/routes/stories";
-import { destroy as destroyRoute } from "@/routes/stories";
-import { edit as editRoute } from "@/routes/stories";
-import storiesRoutes from "@/routes/stories";
+} from '@/components/ui/table';
+import { Textarea } from '@/components/ui/textarea';
+import { cancel as cancelRoute } from '@/routes/stories';
+import { destroy as destroyRoute } from '@/routes/stories';
+import { edit as editRoute } from '@/routes/stories';
+import storiesRoutes from '@/routes/stories';
 import {
     deleteRemote as deleteRemoteRoute,
     resolve as resolveRoute,
     retry as retryRoute,
     sendNow as sendNowRoute,
-} from "@/routes/stories";
-import type { Pagination, StoryDetail, StoryLogItem } from "@/types/wahabuddy";
+} from '@/routes/stories';
+import type { Pagination, StoryDetail, StoryLogItem } from '@/types/wahabuddy';
 
 export default function StoriesShow({
     story,
@@ -47,16 +47,46 @@ export default function StoriesShow({
     const deleteForm = useForm<Record<string, string>>({});
     const actionForm = useForm<Record<string, string>>({});
     const [confirming, setConfirming] = useState<
-        "send_now" | "cancel" | "delete_remote" | "delete_local" | null
+        'send_now' | 'cancel' | 'delete_remote' | 'delete_local' | null
     >(null);
     const [resolveOpen, setResolveOpen] = useState(false);
     const resolveForm = useForm<{
-        decision: "mark_sent" | "retry";
+        decision: 'mark_sent' | 'retry';
         note: string;
     }>({
-        decision: "mark_sent",
-        note: "",
+        decision: 'mark_sent',
+        note: '',
     });
+    // Set when "Send now" is accepted: the send runs on the queue, so the
+    // redirect still shows pending. Partial reloads (story + logs only)
+    // follow the job until it leaves pending/sending, capped so a held
+    // story (session down, worker stopped) does not poll forever.
+    const [awaitingSend, setAwaitingSend] = useState(false);
+    const inFlight =
+        story.status === 'sending' ||
+        (awaitingSend && story.status === 'pending');
+
+    useEffect(() => {
+        if (!inFlight) {
+            return;
+        }
+
+        const interval = setInterval(() => {
+            router.reload({ only: ['story', 'logs'] });
+        }, 2_000);
+
+        return () => clearInterval(interval);
+    }, [inFlight]);
+
+    useEffect(() => {
+        if (!awaitingSend) {
+            return;
+        }
+
+        const cap = setTimeout(() => setAwaitingSend(false), 120_000);
+
+        return () => clearTimeout(cap);
+    }, [awaitingSend]);
 
     return (
         <>
@@ -85,25 +115,25 @@ export default function StoriesShow({
                         ) : null}
 
                         {[
-                            "pending",
-                            "failed",
-                            "failed_max",
-                            "expired",
-                            "canceled",
+                            'pending',
+                            'failed',
+                            'failed_max',
+                            'expired',
+                            'canceled',
                         ].includes(story.status) ? (
                             <Button
                                 disabled={actionForm.processing}
-                                onClick={() => setConfirming("send_now")}
+                                onClick={() => setConfirming('send_now')}
                             >
                                 <Send className="size-4" /> Send now
                             </Button>
                         ) : null}
 
                         {[
-                            "failed",
-                            "failed_max",
-                            "expired",
-                            "canceled",
+                            'failed',
+                            'failed_max',
+                            'expired',
+                            'canceled',
                         ].includes(story.status) ? (
                             <Button
                                 variant="secondary"
@@ -114,7 +144,7 @@ export default function StoriesShow({
                                         {
                                             onSuccess: () =>
                                                 toast.success(
-                                                    "New retry cycle opened.",
+                                                    'New retry cycle opened.',
                                                 ),
                                         },
                                     )
@@ -125,21 +155,21 @@ export default function StoriesShow({
                         ) : null}
 
                         {[
-                            "pending",
-                            "failed",
-                            "failed_max",
-                            "expired",
+                            'pending',
+                            'failed',
+                            'failed_max',
+                            'expired',
                         ].includes(story.status) ? (
                             <Button
                                 variant="ghost"
                                 disabled={actionForm.processing}
-                                onClick={() => setConfirming("cancel")}
+                                onClick={() => setConfirming('cancel')}
                             >
                                 <XCircle className="size-4" /> Cancel
                             </Button>
                         ) : null}
 
-                        {story.status === "unknown" ? (
+                        {story.status === 'unknown' ? (
                             <Button
                                 variant="secondary"
                                 onClick={() => setResolveOpen((open) => !open)}
@@ -148,23 +178,23 @@ export default function StoriesShow({
                             </Button>
                         ) : null}
 
-                        {story.status === "sent" && story.waha_key_id ? (
+                        {story.status === 'sent' && story.waha_key_id ? (
                             <Button
                                 variant="ghost"
                                 disabled={actionForm.processing}
-                                onClick={() => setConfirming("delete_remote")}
+                                onClick={() => setConfirming('delete_remote')}
                             >
                                 <Trash className="size-4" /> Delete on WhatsApp
                             </Button>
                         ) : null}
 
-                        {story.status !== "sending" &&
-                        story.status !== "unknown" ? (
+                        {story.status !== 'sending' &&
+                        story.status !== 'unknown' ? (
                             <Button
                                 variant="ghost"
                                 className="text-destructive"
                                 disabled={deleteForm.processing}
-                                onClick={() => setConfirming("delete_local")}
+                                onClick={() => setConfirming('delete_local')}
                             >
                                 {deleteForm.processing ? (
                                     <Spinner />
@@ -177,7 +207,7 @@ export default function StoriesShow({
                     </div>
                 </div>
 
-                {resolveOpen && story.status === "unknown" ? (
+                {resolveOpen && story.status === 'unknown' ? (
                     <Card>
                         <CardHeader>
                             <CardTitle>Resolve unknown outcome</CardTitle>
@@ -191,7 +221,7 @@ export default function StoriesShow({
                         </CardHeader>
                         <CardContent className="space-y-3">
                             <div className="flex flex-wrap gap-2">
-                                {(["mark_sent", "retry"] as const).map(
+                                {(['mark_sent', 'retry'] as const).map(
                                     (option) => (
                                         <Button
                                             key={option}
@@ -199,20 +229,20 @@ export default function StoriesShow({
                                             variant={
                                                 resolveForm.data.decision ===
                                                 option
-                                                    ? "default"
-                                                    : "outline"
+                                                    ? 'default'
+                                                    : 'outline'
                                             }
                                             size="sm"
                                             onClick={() =>
                                                 resolveForm.setData(
-                                                    "decision",
+                                                    'decision',
                                                     option,
                                                 )
                                             }
                                         >
-                                            {option === "mark_sent"
-                                                ? "It was sent (mark sent)"
-                                                : "Resend (accept duplicate risk)"}
+                                            {option === 'mark_sent'
+                                                ? 'It was sent (mark sent)'
+                                                : 'Resend (accept duplicate risk)'}
                                         </Button>
                                     ),
                                 )}
@@ -226,7 +256,7 @@ export default function StoriesShow({
                                     value={resolveForm.data.note}
                                     onChange={(event) =>
                                         resolveForm.setData(
-                                            "note",
+                                            'note',
                                             event.target.value,
                                         )
                                     }
@@ -247,7 +277,7 @@ export default function StoriesShow({
                                                 setResolveOpen(false);
                                                 resolveForm.reset();
                                                 toast.success(
-                                                    "Outcome resolved and audited.",
+                                                    'Outcome resolved and audited.',
                                                 );
                                             },
                                         },
@@ -266,12 +296,12 @@ export default function StoriesShow({
                         <CardHeader>
                             <CardTitle>Content</CardTitle>
                             <CardDescription>
-                                Scheduled for {story.scheduled_at_display}{" "}
+                                Scheduled for {story.scheduled_at_display}{' '}
                                 {story.display_timezone}
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-3">
-                            {story.type === "text" ? (
+                            {story.type === 'text' ? (
                                 <div
                                     className="flex min-h-24 items-center justify-center rounded-lg p-4 text-center font-medium text-white"
                                     style={{
@@ -289,7 +319,7 @@ export default function StoriesShow({
                                             auto-cleanup.
                                         </div>
                                     ) : story.media.mime_type.startsWith(
-                                          "image/",
+                                          'image/',
                                       ) ? (
                                         <img
                                             src={story.media.url}
@@ -304,16 +334,16 @@ export default function StoriesShow({
                                         />
                                     )}
                                     <p className="text-xs text-muted-foreground">
-                                        {story.media.original_name} ·{" "}
+                                        {story.media.original_name} ·{' '}
                                         {story.media.mime_type}
                                         {story.media.video_codec
                                             ? ` · ${story.media.video_codec}`
-                                            : ""}
+                                            : ''}
                                     </p>
                                 </div>
                             ) : null}
 
-                            {story.type !== "text" && story.text ? (
+                            {story.type !== 'text' && story.text ? (
                                 <p className="text-sm">{story.text}</p>
                             ) : null}
 
@@ -321,12 +351,12 @@ export default function StoriesShow({
                                 <div>
                                     <dt className="inline">Sent at: </dt>
                                     <dd className="inline">
-                                        {story.sent_at_display ?? "—"}
+                                        {story.sent_at_display ?? '—'}
                                     </dd>
                                 </div>
                                 <div>
                                     <dt className="inline">
-                                        Target revision:{" "}
+                                        Target revision:{' '}
                                     </dt>
                                     <dd className="inline">
                                         {story.connection_revision}
@@ -335,13 +365,13 @@ export default function StoriesShow({
                                 <div>
                                     <dt className="inline">Message id: </dt>
                                     <dd className="inline font-mono">
-                                        {story.waha_message_id ?? "—"}
+                                        {story.waha_message_id ?? '—'}
                                     </dd>
                                 </div>
                                 <div>
                                     <dt className="inline">Key id: </dt>
                                     <dd className="inline font-mono">
-                                        {story.waha_key_id ?? "—"}
+                                        {story.waha_key_id ?? '—'}
                                     </dd>
                                 </div>
                             </dl>
@@ -350,7 +380,7 @@ export default function StoriesShow({
                                 <p className="rounded-lg bg-red-500/10 p-3 text-xs text-red-700 dark:text-red-400">
                                     {story.last_error_code ? (
                                         <strong>
-                                            {story.last_error_code}:{" "}
+                                            {story.last_error_code}:{' '}
                                         </strong>
                                     ) : null}
                                     {story.last_error}
@@ -386,7 +416,7 @@ export default function StoriesShow({
                                             </span>
                                         </TableCell>
                                         <TableCell className="max-w-64 text-xs">
-                                            {log.message ?? "—"}
+                                            {log.message ?? '—'}
                                         </TableCell>
                                     </TableRow>
                                 ))}
@@ -401,84 +431,85 @@ export default function StoriesShow({
                         if (!open) setConfirming(null);
                     }}
                     title={
-                        confirming === "send_now"
-                            ? "Send this story now?"
-                            : confirming === "cancel"
-                              ? "Cancel this story?"
-                              : confirming === "delete_remote"
-                                ? "Delete this status on WhatsApp?"
-                                : "Delete this story record?"
+                        confirming === 'send_now'
+                            ? 'Send this story now?'
+                            : confirming === 'cancel'
+                              ? 'Cancel this story?'
+                              : confirming === 'delete_remote'
+                                ? 'Delete this status on WhatsApp?'
+                                : 'Delete this story record?'
                     }
                     description={
-                        confirming === "send_now"
-                            ? "The schedule is skipped and the story is queued for immediate posting to the current WAHA connection, starting a fresh attempt cycle."
-                            : confirming === "cancel"
-                              ? "No further send attempts will be made."
-                              : confirming === "delete_remote"
-                                ? "WAHA is asked to delete the status from the WhatsApp session. This cannot be undone."
-                                : "Scheduled sends stop. The status on WhatsApp is not touched — remote deletion is a separate action."
+                        confirming === 'send_now'
+                            ? 'The schedule is skipped and the story is queued for immediate posting to the current WAHA connection, starting a fresh attempt cycle.'
+                            : confirming === 'cancel'
+                              ? 'No further send attempts will be made.'
+                              : confirming === 'delete_remote'
+                                ? 'WAHA is asked to delete the status from the WhatsApp session. This cannot be undone.'
+                                : 'Scheduled sends stop. The status on WhatsApp is not touched — remote deletion is a separate action.'
                     }
                     confirmLabel={
-                        confirming === "send_now"
-                            ? "Send now"
-                            : confirming === "cancel"
-                              ? "Cancel story"
-                              : confirming === "delete_remote"
-                                ? "Delete on WhatsApp"
-                                : "Delete record"
+                        confirming === 'send_now'
+                            ? 'Send now'
+                            : confirming === 'cancel'
+                              ? 'Cancel story'
+                              : confirming === 'delete_remote'
+                                ? 'Delete on WhatsApp'
+                                : 'Delete record'
                     }
                     destructive={
-                        confirming === "delete_remote" ||
-                        confirming === "delete_local"
+                        confirming === 'delete_remote' ||
+                        confirming === 'delete_local'
                     }
                     processing={actionForm.processing || deleteForm.processing}
                     error={
-                        (confirming === "delete_local"
+                        (confirming === 'delete_local'
                             ? deleteForm.errors.story
                             : actionForm.errors.story) ?? null
                     }
                     onConfirm={() => {
-                        if (confirming === "send_now") {
+                        if (confirming === 'send_now') {
                             actionForm.post(
                                 sendNowRoute.url({ story: story.id }),
                                 {
                                     onSuccess: () => {
                                         setConfirming(null);
+                                        setAwaitingSend(true);
                                         toast.success(
-                                            "Story queued for sending.",
+                                            'Story queued for sending.',
                                         );
                                     },
                                 },
                             );
-                        } else if (confirming === "cancel") {
+                        } else if (confirming === 'cancel') {
                             actionForm.post(
                                 cancelRoute.url({ story: story.id }),
                                 {
                                     onSuccess: () => {
                                         setConfirming(null);
-                                        toast.success("Story canceled.");
+                                        toast.success('Story canceled.');
                                     },
                                 },
                             );
-                        } else if (confirming === "delete_remote") {
+                        } else if (confirming === 'delete_remote') {
                             actionForm.post(
                                 deleteRemoteRoute.url({ story: story.id }),
                                 {
                                     onSuccess: () => {
                                         setConfirming(null);
                                         toast.success(
-                                            "Remote deletion accepted.",
+                                            'Remote deletion accepted.',
                                         );
                                     },
                                 },
                             );
-                        } else if (confirming === "delete_local") {
+                        } else if (confirming === 'delete_local') {
                             deleteForm.delete(
                                 destroyRoute.url({ story: story.id }),
                                 {
                                     onSuccess: () => {
                                         setConfirming(null);
-                                        toast.success("Story deleted.");
+                                        toast.success('Story deleted.');
                                     },
                                 },
                             );
@@ -492,7 +523,7 @@ export default function StoriesShow({
 
 StoriesShow.layout = {
     breadcrumbs: [
-        { title: "Stories", href: storiesRoutes.index() },
-        { title: "Detail" },
+        { title: 'Stories', href: storiesRoutes.index() },
+        { title: 'Detail' },
     ],
 };
