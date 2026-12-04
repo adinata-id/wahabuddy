@@ -106,7 +106,7 @@ class StoryActionsController extends Controller
             'event' => 'send_now',
             'message' => 'Admin requested an immediate send.',
             'context' => [
-                'previous_scheduled_at' => $previousSchedule?->toIso8601String(),
+                'previous_scheduled_at' => $previousSchedule->toIso8601String(),
                 'connection_revision' => $connection->revision,
             ],
         ]);
