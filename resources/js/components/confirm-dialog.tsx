@@ -51,9 +51,9 @@ export default function ConfirmDialog({
             <AlertDialogContent className="sm:max-w-md">
                 <AlertDialogHeader>
                     {destructive ? (
-                        <div className="flex size-10 items-center justify-center rounded-full bg-destructive/10">
+                        <div className="flex size-10 items-center justify-center rounded-full bg-destructive-foreground/10">
                             <TriangleAlertIcon
-                                className="size-5 text-destructive"
+                                className="size-5 text-destructive-foreground"
                                 aria-hidden
                             />
                         </div>
@@ -66,12 +66,10 @@ export default function ConfirmDialog({
                     ) : null}
                 </AlertDialogHeader>
                 {warning ? (
-                    <p className="text-sm text-amber-700 dark:text-amber-400">
-                        {warning}
-                    </p>
+                    <p className="text-sm text-warning">{warning}</p>
                 ) : null}
                 {error ? (
-                    <p className="text-sm font-medium text-destructive">
+                    <p className="text-sm font-medium text-destructive-foreground">
                         {error}
                     </p>
                 ) : null}
@@ -95,7 +93,8 @@ export default function ConfirmDialog({
                             onConfirm();
                         }}
                     >
-                        {processing ? <Spinner /> : null} {confirmLabel}
+                        {processing ? <Spinner /> : null}
+                        {confirmLabel}
                     </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>

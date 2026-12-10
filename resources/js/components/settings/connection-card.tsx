@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { postJson } from '@/lib/http';
+import { toneBadge } from '@/lib/tones';
 import { test as testRoute } from '@/routes/settings/connection';
 import { update as updateRoute } from '@/routes/settings/connection';
 import { clearApiKey as clearApiKeyRoute } from '@/routes/settings/connection';
@@ -161,9 +162,9 @@ export function ConnectionCard({
                         {connection.has_api_key && (
                             <Button
                                 type="button"
-                                variant="ghost"
+                                variant="destructive-ghost"
                                 size="sm"
-                                className="w-fit text-destructive"
+                                className="w-fit"
                                 onClick={() =>
                                     clearSecret(
                                         'API key',
@@ -237,8 +238,7 @@ export function ConnectionCard({
                         {connection.has_basic_password && (
                             <Button
                                 type="button"
-                                variant="ghost"
-                                className="text-destructive"
+                                variant="destructive-ghost"
                                 onClick={() =>
                                     clearSecret(
                                         'Basic auth credentials',
@@ -261,8 +261,8 @@ export function ConnectionCard({
                         <Badge
                             className={
                                 connection.last_test.status === 'working'
-                                    ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
-                                    : 'bg-red-500/15 text-red-700 dark:text-red-400'
+                                    ? toneBadge.success
+                                    : toneBadge.danger
                             }
                         >
                             {connection.last_test.status ?? 'unknown'}
@@ -319,9 +319,7 @@ function TestResult({ check }: { check: ConnectionCheckResult }) {
             <div className="flex flex-wrap items-center gap-2">
                 <Badge
                     className={
-                        check.working
-                            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
-                            : 'bg-red-500/15 text-red-700 dark:text-red-400'
+                        check.working ? toneBadge.success : toneBadge.danger
                     }
                 >
                     {check.working
@@ -358,7 +356,7 @@ function TestResult({ check }: { check: ConnectionCheckResult }) {
                 </div>
             </dl>
             {check.error && (
-                <p className="flex items-start gap-2 text-xs text-red-600 dark:text-red-400">
+                <p className="flex items-start gap-2 text-xs text-destructive-foreground">
                     <ShieldAlert
                         className="mt-0.5 size-3.5 shrink-0"
                         aria-hidden

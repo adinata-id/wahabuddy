@@ -2,8 +2,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { Pause, Play, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
+import type { BroadcastCounts } from '@/components/broadcasts/progress-bar';
+import { BroadcastProgressBar } from '@/components/broadcasts/progress-bar';
 import ConfirmDialog from '@/components/confirm-dialog';
-import { StatusBadge } from '@/components/status-badge';
+import { PageHeader } from '@/components/page-header';
+import { StatusBadge, statusLabel } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
 import {
     Card,
@@ -31,6 +34,7 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
+import { toneText } from '@/lib/tones';
 import broadcastsRoutes from '@/routes/broadcasts';
 import type { Pagination } from '@/types/wahabuddy';
 
@@ -44,7 +48,7 @@ type BroadcastDetail = {
     pausable: boolean;
     resumable: boolean;
     cancellable: boolean;
-    counts: Record<string, number>;
+    counts: BroadcastCounts;
     media: { url: string | null; original_name: string } | null;
     started_at_display: string | null;
     finished_at_display: string | null;
@@ -122,92 +126,85 @@ export default function BroadcastsShow({
     return (
         <>
             <Head title={`Broadcast · ${broadcast.name}`} />
-            <div className="flex h-full flex-1 flex-col gap-4">
-                <div className="flex flex-wrap items-end justify-between gap-3">
-                    <div className="mb-8 space-y-0.5">
-                        <div className="flex items-center gap-3">
-                            <h2 className="text-xl font-semibold tracking-tight">
-                                {broadcast.name}
-                            </h2>
-                            <StatusBadge status={broadcast.status} />
-                        </div>
-                        <p className="text-sm text-muted-foreground">
-                            {broadcast.type} · {broadcast.counts.total}{' '}
-                            recipient(s)
-                            {broadcast.started_at_display
-                                ? ` · started ${broadcast.started_at_display}`
-                                : ''}
-                            {broadcast.finished_at_display
-                                ? ` · finished ${broadcast.finished_at_display}`
-                                : ''}
-                        </p>
-                    </div>
+            <div className="flex h-full flex-1 flex-col gap-6">
+                <PageHeader
+                    title={broadcast.name}
+                    badge={<StatusBadge status={broadcast.status} />}
+                    description={`${broadcast.type} · ${broadcast.counts.total} recipient(s)${
+                        broadcast.started_at_display
+                            ? ` · started ${broadcast.started_at_display}`
+                            : ''
+                    }${
+                        broadcast.finished_at_display
+                            ? ` · finished ${broadcast.finished_at_display}`
+                            : ''
+                    }`}
+                    actions={
+                        <>
+                            {broadcast.editable ? (
+                                <Button asChild variant="secondary">
+                                    <Link
+                                        href={broadcastsRoutes.edit({
+                                            broadcast: broadcast.id,
+                                        })}
+                                    >
+                                        Edit draft
+                                    </Link>
+                                </Button>
+                            ) : null}
 
-                    <div className="mb-8 flex flex-wrap gap-2">
-                        {broadcast.editable ? (
-                            <Button asChild variant="secondary">
-                                <Link
-                                    href={broadcastsRoutes.edit({
-                                        broadcast: broadcast.id,
-                                    })}
+                            {broadcast.pausable ? (
+                                <Button
+                                    variant="secondary"
+                                    disabled={actionForm.processing}
+                                    onClick={() =>
+                                        actionForm.post(
+                                            broadcastsRoutes.pause.url({
+                                                broadcast: broadcast.id,
+                                            }),
+                                            {
+                                                onSuccess: () =>
+                                                    toast.success('Paused.'),
+                                            },
+                                        )
+                                    }
                                 >
-                                    Edit draft
-                                </Link>
-                            </Button>
-                        ) : null}
+                                    <Pause className="size-4" /> Pause
+                                </Button>
+                            ) : null}
 
-                        {broadcast.pausable ? (
-                            <Button
-                                variant="secondary"
-                                disabled={actionForm.processing}
-                                onClick={() =>
-                                    actionForm.post(
-                                        broadcastsRoutes.pause.url({
-                                            broadcast: broadcast.id,
-                                        }),
-                                        {
-                                            onSuccess: () =>
-                                                toast.success('Paused.'),
-                                        },
-                                    )
-                                }
-                            >
-                                <Pause className="size-4" /> Pause
-                            </Button>
-                        ) : null}
+                            {broadcast.resumable ? (
+                                <Button
+                                    variant="secondary"
+                                    disabled={actionForm.processing}
+                                    onClick={() =>
+                                        actionForm.post(
+                                            broadcastsRoutes.resume.url({
+                                                broadcast: broadcast.id,
+                                            }),
+                                            {
+                                                onSuccess: () =>
+                                                    toast.success('Resumed.'),
+                                            },
+                                        )
+                                    }
+                                >
+                                    <Play className="size-4" /> Resume
+                                </Button>
+                            ) : null}
 
-                        {broadcast.resumable ? (
-                            <Button
-                                variant="secondary"
-                                disabled={actionForm.processing}
-                                onClick={() =>
-                                    actionForm.post(
-                                        broadcastsRoutes.resume.url({
-                                            broadcast: broadcast.id,
-                                        }),
-                                        {
-                                            onSuccess: () =>
-                                                toast.success('Resumed.'),
-                                        },
-                                    )
-                                }
-                            >
-                                <Play className="size-4" /> Resume
-                            </Button>
-                        ) : null}
-
-                        {broadcast.cancellable ? (
-                            <Button
-                                variant="ghost"
-                                className="text-destructive"
-                                disabled={actionForm.processing}
-                                onClick={() => setConfirmingCancel(true)}
-                            >
-                                <XCircle className="size-4" /> Cancel
-                            </Button>
-                        ) : null}
-                    </div>
-                </div>
+                            {broadcast.cancellable ? (
+                                <Button
+                                    variant="destructive-ghost"
+                                    disabled={actionForm.processing}
+                                    onClick={() => setConfirmingCancel(true)}
+                                >
+                                    <XCircle className="size-4" /> Cancel
+                                </Button>
+                            ) : null}
+                        </>
+                    }
+                />
 
                 <Card>
                     <CardHeader>
@@ -217,39 +214,33 @@ export default function BroadcastsShow({
                             cannot drift from reality.
                         </CardDescription>
                     </CardHeader>
-                    <CardContent className="flex flex-wrap gap-2 text-sm">
-                        {(
-                            [
+                    <CardContent className="space-y-3">
+                        <BroadcastProgressBar
+                            counts={broadcast.counts}
+                            className="h-2"
+                        />
+                        <div className="flex flex-wrap gap-2 text-sm">
+                            {(
                                 [
-                                    'sent',
-                                    'text-emerald-600 dark:text-emerald-400',
-                                ],
-                                [
-                                    'pending',
-                                    'text-slate-600 dark:text-slate-300',
-                                ],
-                                ['sending', 'text-blue-600 dark:text-blue-400'],
-                                ['failed', 'text-red-600 dark:text-red-400'],
-                                [
-                                    'unknown',
-                                    'text-amber-600 dark:text-amber-400',
-                                ],
-                                [
-                                    'canceled',
-                                    'text-zinc-500 dark:text-zinc-400',
-                                ],
-                            ] as const
-                        ).map(([key, tone]) => (
-                            <span
-                                key={key}
-                                className={`rounded-lg border px-3 py-1.5 ${tone}`}
-                            >
-                                {broadcast.counts[key] ?? 0} {key}
+                                    ['sent', toneText.success],
+                                    ['pending', toneText.neutral],
+                                    ['sending', toneText.info],
+                                    ['failed', toneText.danger],
+                                    ['unknown', toneText.warning],
+                                    ['canceled', toneText.muted],
+                                ] as const
+                            ).map(([key, tone]) => (
+                                <span
+                                    key={key}
+                                    className={`rounded-lg border px-3 py-1.5 tabular-nums ${tone}`}
+                                >
+                                    {broadcast.counts[key] ?? 0} {key}
+                                </span>
+                            ))}
+                            <span className="rounded-lg border px-3 py-1.5 text-muted-foreground tabular-nums">
+                                total {broadcast.counts.total}
                             </span>
-                        ))}
-                        <span className="rounded-lg border px-3 py-1.5 text-muted-foreground">
-                            total {broadcast.counts.total}
-                        </span>
+                        </div>
                         {!reviewed ? null : null}
                     </CardContent>
                 </Card>
@@ -357,7 +348,7 @@ export default function BroadcastsShow({
                     </Card>
                 ) : null}
 
-                <Card className="pb-2">
+                <Card className="gap-4 overflow-hidden pb-0">
                     <CardHeader>
                         <CardTitle>Recipients</CardTitle>
                         <CardDescription>
@@ -365,7 +356,7 @@ export default function BroadcastsShow({
                             {filterStatus ? ` (filtered: ${filterStatus})` : ''}
                         </CardDescription>
                     </CardHeader>
-                    <div className="px-6 pb-2">
+                    <div className="px-6">
                         <Select
                             value={filterStatus ?? 'all'}
                             onValueChange={(value) =>
@@ -378,7 +369,7 @@ export default function BroadcastsShow({
                                 )
                             }
                         >
-                            <SelectTrigger className="w-44">
+                            <SelectTrigger className="w-44 capitalize">
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -392,8 +383,14 @@ export default function BroadcastsShow({
                                     'unknown',
                                     'canceled',
                                 ].map((status) => (
-                                    <SelectItem key={status} value={status}>
-                                        {status}
+                                    <SelectItem
+                                        key={status}
+                                        value={status}
+                                        className="capitalize"
+                                    >
+                                        {status === 'all'
+                                            ? 'all'
+                                            : statusLabel(status)}
                                     </SelectItem>
                                 ))}
                             </SelectContent>
@@ -443,7 +440,7 @@ export default function BroadcastsShow({
                                             </Button>
                                         ) : recipient.last_error ? (
                                             <span
-                                                className="line-clamp-2 text-xs text-red-600 dark:text-red-400"
+                                                className="line-clamp-2 text-xs text-destructive-foreground"
                                                 title={recipient.last_error}
                                             >
                                                 {recipient.last_error}
@@ -482,7 +479,7 @@ export default function BroadcastsShow({
                                         </span>{' '}
                                         {log.message}
                                     </span>
-                                    <span className="shrink-0 text-muted-foreground">
+                                    <span className="shrink-0 font-mono text-muted-foreground tabular-nums">
                                         {log.created_at_display}
                                     </span>
                                 </div>
@@ -630,7 +627,7 @@ function DraftRecipientsCard({
                                 return (
                                     <label
                                         key={contact.id}
-                                        className="flex cursor-pointer items-center justify-between gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-accent"
+                                        className="flex cursor-pointer items-center justify-between gap-2 rounded-md px-2 py-2 text-sm hover:bg-accent"
                                     >
                                         <span className="flex items-center gap-2">
                                             <input

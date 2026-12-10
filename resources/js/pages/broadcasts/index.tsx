@@ -1,7 +1,9 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { Plus, Send } from 'lucide-react';
+import type { BroadcastCounts } from '@/components/broadcasts/progress-bar';
+import { BroadcastProgressBar } from '@/components/broadcasts/progress-bar';
 import { EmptyState } from '@/components/empty-state';
-import Heading from '@/components/heading';
+import { PageHeader } from '@/components/page-header';
 import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -13,6 +15,7 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import { TablePagination } from '@/components/table-pagination';
 import broadcastsRoutes from '@/routes/broadcasts';
 import type { Pagination } from '@/types/wahabuddy';
 
@@ -24,15 +27,7 @@ export type BroadcastListItem = {
     created_at_display: string;
     started_at_display: string | null;
     finished_at_display: string | null;
-    counts: {
-        sent: number;
-        pending: number;
-        sending: number;
-        failed: number;
-        unknown: number;
-        canceled: number;
-        total: number;
-    };
+    counts: BroadcastCounts;
 };
 
 export default function BroadcastsIndex({
@@ -43,18 +38,18 @@ export default function BroadcastsIndex({
     return (
         <>
             <Head title="Broadcasts" />
-            <div className="flex h-full flex-1 flex-col gap-4">
-                <div className="flex flex-wrap items-end justify-between gap-3">
-                    <Heading
-                        title="Broadcasts"
-                        description="Paced campaigns to your opted-in contacts and groups."
-                    />
-                    <Button asChild className="mb-8">
-                        <Link href={broadcastsRoutes.create()}>
-                            <Plus className="size-4" /> New broadcast
-                        </Link>
-                    </Button>
-                </div>
+            <div className="flex h-full flex-1 flex-col gap-6">
+                <PageHeader
+                    title="Broadcasts"
+                    description="Paced campaigns to your opted-in contacts and groups."
+                    actions={
+                        <Button asChild>
+                            <Link href={broadcastsRoutes.create()}>
+                                <Plus className="size-4" /> New broadcast
+                            </Link>
+                        </Button>
+                    }
+                />
 
                 {broadcasts.data.length === 0 ? (
                     <EmptyState
@@ -63,7 +58,7 @@ export default function BroadcastsIndex({
                         description="Create a broadcast to send a personalized text or image message to your opted-in contacts and groups."
                     />
                 ) : (
-                    <Card className="pb-2">
+                    <Card className="gap-0 overflow-hidden py-0">
                         <Table>
                             <TableHeader>
                                 <TableRow>
@@ -86,7 +81,7 @@ export default function BroadcastsIndex({
                                             >
                                                 {broadcast.name}
                                             </Link>
-                                            <span className="block text-xs text-muted-foreground">
+                                            <span className="block text-xs text-muted-foreground capitalize">
                                                 {broadcast.type}
                                             </span>
                                         </TableCell>
@@ -96,27 +91,35 @@ export default function BroadcastsIndex({
                                             />
                                         </TableCell>
                                         <TableCell>
-                                            <span className="text-xs">
-                                                {broadcast.counts.sent} sent ·{' '}
-                                                {broadcast.counts.pending +
-                                                    broadcast.counts
-                                                        .sending}{' '}
-                                                pending ·{' '}
-                                                {broadcast.counts.failed} failed
-                                                · {broadcast.counts.unknown}{' '}
-                                                unknown
-                                                {broadcast.counts.canceled > 0
-                                                    ? ` · ${broadcast.counts.canceled} canceled`
-                                                    : ''}
-                                                {' / '}
-                                                {broadcast.counts.total}
-                                            </span>
+                                            <div className="min-w-44 space-y-1.5">
+                                                <BroadcastProgressBar
+                                                    counts={broadcast.counts}
+                                                />
+                                                <span className="block text-xs text-muted-foreground tabular-nums">
+                                                    {broadcast.counts.sent} sent
+                                                    ·{' '}
+                                                    {broadcast.counts.pending +
+                                                        broadcast.counts
+                                                            .sending}{' '}
+                                                    pending ·{' '}
+                                                    {broadcast.counts.failed}{' '}
+                                                    failed ·{' '}
+                                                    {broadcast.counts.unknown}{' '}
+                                                    unknown
+                                                    {broadcast.counts.canceled >
+                                                    0
+                                                        ? ` · ${broadcast.counts.canceled} canceled`
+                                                        : ''}
+                                                    {' / '}
+                                                    {broadcast.counts.total}
+                                                </span>
+                                            </div>
                                         </TableCell>
-                                        <TableCell className="text-xs">
+                                        <TableCell className="font-mono text-xs text-muted-foreground tabular-nums">
                                             {broadcast.started_at_display ??
                                                 '—'}
                                         </TableCell>
-                                        <TableCell className="text-xs">
+                                        <TableCell className="font-mono text-xs text-muted-foreground tabular-nums">
                                             {broadcast.finished_at_display ??
                                                 '—'}
                                         </TableCell>
@@ -124,53 +127,18 @@ export default function BroadcastsIndex({
                                 ))}
                             </TableBody>
                         </Table>
-                        <div className="flex items-center justify-between px-4 py-3 text-sm text-muted-foreground">
-                            <span>
-                                {broadcasts.total} campaign
-                                {broadcasts.total === 1 ? '' : 's'} · page{' '}
-                                {broadcasts.current_page} of{' '}
-                                {broadcasts.last_page}
-                            </span>
-                            <span className="flex gap-2">
-                                <Button
-                                    variant="outline"
-                                    size="sm"
-                                    disabled={broadcasts.current_page <= 1}
-                                    onClick={() =>
-                                        router.get(
-                                            broadcastsRoutes.index(),
-                                            {
-                                                page:
-                                                    broadcasts.current_page - 1,
-                                            },
-                                            { preserveState: true },
-                                        )
-                                    }
-                                >
-                                    Previous
-                                </Button>
-                                <Button
-                                    variant="outline"
-                                    size="sm"
-                                    disabled={
-                                        broadcasts.current_page >=
-                                        broadcasts.last_page
-                                    }
-                                    onClick={() =>
-                                        router.get(
-                                            broadcastsRoutes.index(),
-                                            {
-                                                page:
-                                                    broadcasts.current_page + 1,
-                                            },
-                                            { preserveState: true },
-                                        )
-                                    }
-                                >
-                                    Next
-                                </Button>
-                            </span>
-                        </div>
+                        <TablePagination
+                            summary={`${broadcasts.total} campaign${broadcasts.total === 1 ? '' : 's'}`}
+                            currentPage={broadcasts.current_page}
+                            lastPage={broadcasts.last_page}
+                            onPageChange={(page) =>
+                                router.get(
+                                    broadcastsRoutes.index(),
+                                    { page },
+                                    { preserveState: true },
+                                )
+                            }
+                        />
                     </Card>
                 )}
             </div>

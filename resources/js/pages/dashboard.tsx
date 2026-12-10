@@ -1,7 +1,6 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import {
     Activity,
-    AlertTriangle,
     CalendarClock,
     CircleCheck,
     CircleHelp,
@@ -9,8 +8,10 @@ import {
     Clock,
     Play,
 } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { toast } from 'sonner';
-import Heading from '@/components/heading';
+import { Notice } from '@/components/notice';
+import { PageHeader } from '@/components/page-header';
 import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -21,6 +22,9 @@ import {
     CardTitle,
 } from '@/components/ui/card';
 import { Spinner } from '@/components/ui/spinner';
+import type { Tone } from '@/lib/tones';
+import { toneText } from '@/lib/tones';
+import { cn } from '@/lib/utils';
 import { dashboard as dashboardRoute } from '@/routes';
 import storiesRoutes from '@/routes/stories';
 import { run as runScheduler } from '@/routes/scheduler';
@@ -85,35 +89,34 @@ export default function Dashboard({
     return (
         <>
             <Head title="Dashboard" />
-            <div className="flex h-full flex-1 flex-col gap-4">
-                <div className="flex flex-wrap items-end justify-between gap-3">
-                    <Heading
-                        title="Dashboard"
-                        description="Story scheduling health at a glance."
-                    />
-                    <Button
-                        className="mb-8"
-                        disabled={runForm.processing}
-                        onClick={() =>
-                            runForm.post(runScheduler.url(), {
-                                onSuccess: () =>
-                                    toast.success(
-                                        'Scheduler run queued; results appear on the next run.',
-                                    ),
-                            })
-                        }
-                    >
-                        {runForm.processing ? (
-                            <Spinner />
-                        ) : (
-                            <Play className="size-4" />
-                        )}
-                        Run scheduler now
-                    </Button>
-                </div>
+            <div className="flex h-full flex-1 flex-col gap-6">
+                <PageHeader
+                    title="Dashboard"
+                    description="Story scheduling health at a glance."
+                    actions={
+                        <Button
+                            disabled={runForm.processing}
+                            onClick={() =>
+                                runForm.post(runScheduler.url(), {
+                                    onSuccess: () =>
+                                        toast.success(
+                                            'Scheduler run queued; results appear on the next run.',
+                                        ),
+                                })
+                            }
+                        >
+                            {runForm.processing ? (
+                                <Spinner />
+                            ) : (
+                                <Play className="size-4" />
+                            )}
+                            Run scheduler now
+                        </Button>
+                    }
+                />
 
                 {warning.unconfigured ? (
-                    <WarningBanner>
+                    <Notice tone="warning">
                         The WAHA connection is not configured. Open{' '}
                         <Link
                             className="underline"
@@ -123,9 +126,9 @@ export default function Dashboard({
                         </Link>{' '}
                         to connect your instance — nothing will be sent until
                         then.
-                    </WarningBanner>
+                    </Notice>
                 ) : warning.untested ? (
-                    <WarningBanner>
+                    <Notice tone="warning">
                         The last connection test did not pass. Sends are held
                         until a{' '}
                         <Link
@@ -135,40 +138,35 @@ export default function Dashboard({
                             successful connection test
                         </Link>
                         .
-                    </WarningBanner>
+                    </Notice>
                 ) : null}
 
                 {warning.held_stories > 0 ? (
-                    <WarningBanner>
+                    <Notice tone="warning">
                         {warning.held_stories} scheduled item(s) target WAHA
                         revision {warning.revision - 1} and are held until you
                         confirm the new target (retry them from their detail
                         page).
-                    </WarningBanner>
+                    </Notice>
                 ) : null}
 
                 {worker.stale ? (
-                    <WarningBanner>
+                    <Notice tone="warning">
                         The queue worker heartbeat is stale — stories will not
                         send until a worker runs{' '}
-                        <code className="rounded bg-muted px-1">
+                        <code className="rounded bg-warning/15 px-1 font-mono text-[0.8125rem]">
                             php artisan queue:work --tries=1 --timeout=180
                         </code>
                         .
-                    </WarningBanner>
+                    </Notice>
                 ) : null}
 
-                <div className="grid auto-rows-min gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                     <StatTile
                         icon={CalendarClock}
                         label="Scheduled today"
                         value={counts.today_total}
                         hint={`${counts.sent_today} sent today`}
-                    />
-                    <StatTile
-                        icon={CircleCheck}
-                        label="Sent this month"
-                        value={counts.sent_month}
                     />
                     <StatTile
                         icon={Clock}
@@ -181,9 +179,15 @@ export default function Dashboard({
                         }
                     />
                     <StatTile
+                        icon={CircleCheck}
+                        label="Sent this month"
+                        value={counts.sent_month}
+                    />
+                    <StatTile
                         icon={CircleX}
                         label="Failed"
                         value={counts.failed}
+                        tone="danger"
                         hint={
                             counts.failed_max > 0
                                 ? `${counts.failed_max} reached max attempts`
@@ -194,6 +198,7 @@ export default function Dashboard({
                         icon={CircleHelp}
                         label="Unknown"
                         value={counts.unknown}
+                        tone="warning"
                         hint="Needs manual resolution"
                     />
                     <StatTile
@@ -206,40 +211,49 @@ export default function Dashboard({
                         label="Canceled"
                         value={counts.canceled}
                     />
-                    <Card>
-                        <CardContent className="flex flex-col gap-1 py-4">
-                            <span className="text-xs text-muted-foreground">
-                                Scheduler
+                    <Tile>
+                        <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                            <Activity
+                                className="size-3.5 shrink-0"
+                                aria-hidden
+                            />
+                            <span className="truncate">Scheduler</span>
+                        </span>
+                        <span
+                            className={cn(
+                                'text-xl font-semibold capitalize',
+                                scheduler.status === 'failed'
+                                    ? toneText.danger
+                                    : undefined,
+                            )}
+                        >
+                            {scheduler.status ?? '—'}
+                        </span>
+                        <span className="min-h-4 text-xs text-muted-foreground">
+                            {scheduler.last_run_at_display
+                                ? `last run ${scheduler.last_run_at_display}`
+                                : 'no runs recorded'}
+                        </span>
+                        {scheduler.status === 'failed' &&
+                        scheduler.last_error ? (
+                            <span className="text-xs break-words text-destructive-foreground">
+                                {scheduler.last_error}
                             </span>
-                            <span className="text-2xl font-semibold tabular-nums">
-                                {scheduler.status ?? '—'}
-                            </span>
-                            <span className="text-xs text-muted-foreground">
-                                {scheduler.last_run_at_display
-                                    ? `last run ${scheduler.last_run_at_display}`
-                                    : 'no runs recorded'}
-                            </span>
-                            {scheduler.status === 'failed' &&
-                            scheduler.last_error ? (
-                                <span className="text-xs text-red-600 dark:text-red-400">
-                                    {scheduler.last_error}
-                                </span>
-                            ) : null}
-                        </CardContent>
-                    </Card>
+                        ) : null}
+                    </Tile>
                 </div>
 
                 <div className="grid gap-4 lg:grid-cols-2">
-                    <Card>
+                    <Card className="min-w-0">
                         <CardHeader>
                             <CardTitle>Upcoming</CardTitle>
                             <CardDescription>
                                 Next scheduled and retryable stories
                             </CardDescription>
                         </CardHeader>
-                        <CardContent className="space-y-2">
+                        <CardContent className="-mx-2 space-y-0.5">
                             {upcoming.length === 0 ? (
-                                <p className="text-sm text-muted-foreground">
+                                <p className="px-2 text-sm text-muted-foreground">
                                     Nothing scheduled.{' '}
                                     <Link
                                         className="underline"
@@ -256,7 +270,7 @@ export default function Dashboard({
                                         href={storiesRoutes.show({
                                             story: item.id,
                                         })}
-                                        className="flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm hover:bg-accent"
+                                        className="flex items-center justify-between gap-3 rounded-lg px-2 py-2.5 text-sm transition-colors hover:bg-accent"
                                     >
                                         <span className="flex min-w-0 items-center gap-2">
                                             <StatusBadge status={item.status} />
@@ -264,7 +278,7 @@ export default function Dashboard({
                                                 {item.text ?? `#${item.id}`}
                                             </span>
                                         </span>
-                                        <span className="shrink-0 text-xs text-muted-foreground">
+                                        <span className="shrink-0 font-mono text-xs text-muted-foreground tabular-nums">
                                             {item.scheduled_at_display}
                                             {item.held ? ' · held' : ''}
                                         </span>
@@ -274,19 +288,16 @@ export default function Dashboard({
                         </CardContent>
                     </Card>
 
-                    <Card>
+                    <Card className="min-w-0">
                         <CardHeader>
-                            <CardTitle className="flex items-center gap-2">
-                                <Activity className="size-4" aria-hidden />{' '}
-                                Recent activity
-                            </CardTitle>
+                            <CardTitle>Recent activity</CardTitle>
                             <CardDescription>
                                 Latest story events across the installation
                             </CardDescription>
                         </CardHeader>
-                        <CardContent className="space-y-2">
+                        <CardContent className="-mx-2 space-y-0.5">
                             {activity.length === 0 ? (
-                                <p className="text-sm text-muted-foreground">
+                                <p className="px-2 text-sm text-muted-foreground">
                                     No activity yet.
                                 </p>
                             ) : (
@@ -296,7 +307,7 @@ export default function Dashboard({
                                         href={storiesRoutes.show({
                                             story: item.story_id,
                                         })}
-                                        className="flex items-start justify-between gap-3 rounded-lg px-1 py-1 text-sm hover:bg-accent"
+                                        className="flex items-start justify-between gap-3 rounded-lg px-2 py-2.5 text-sm transition-colors hover:bg-accent"
                                     >
                                         <span className="min-w-0">
                                             <span className="font-mono text-xs text-muted-foreground">
@@ -307,7 +318,7 @@ export default function Dashboard({
                                                     `Story #${item.story_id}`}
                                             </span>
                                         </span>
-                                        <span className="shrink-0 text-xs text-muted-foreground">
+                                        <span className="shrink-0 font-mono text-xs text-muted-foreground tabular-nums">
                                             {item.created_at_display}
                                         </span>
                                     </Link>
@@ -330,41 +341,44 @@ Dashboard.layout = {
     ],
 };
 
+function Tile({ children }: { children: ReactNode }) {
+    return (
+        <div className="flex min-w-0 flex-col gap-2 rounded-xl border bg-card p-4 shadow-xs">
+            {children}
+        </div>
+    );
+}
+
 function StatTile({
     icon: Icon,
     label,
     value,
     hint,
+    tone,
 }: {
     icon: typeof Clock;
     label: string;
     value: number;
     hint?: string;
+    tone?: Tone;
 }) {
     return (
-        <Card>
-            <CardContent className="flex flex-col gap-1 py-4">
-                <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <Icon className="size-3.5" aria-hidden /> {label}
-                </span>
-                <span className="text-2xl font-semibold tabular-nums">
-                    {value}
-                </span>
-                {hint ? (
-                    <span className="text-xs text-muted-foreground">
-                        {hint}
-                    </span>
-                ) : null}
-            </CardContent>
-        </Card>
-    );
-}
-
-function WarningBanner({ children }: { children: React.ReactNode }) {
-    return (
-        <div className="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-800 dark:text-amber-300">
-            <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
-            <div>{children}</div>
-        </div>
+        <Tile>
+            <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                <Icon className="size-3.5 shrink-0" aria-hidden />
+                <span className="truncate">{label}</span>
+            </span>
+            <span
+                className={cn(
+                    'font-mono text-3xl font-medium tracking-tight tabular-nums',
+                    value > 0 && tone ? toneText[tone] : undefined,
+                )}
+            >
+                {value}
+            </span>
+            <span className="min-h-4 text-xs text-muted-foreground">
+                {hint}
+            </span>
+        </Tile>
     );
 }

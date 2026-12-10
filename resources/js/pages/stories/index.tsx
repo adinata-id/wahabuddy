@@ -18,13 +18,14 @@ import {
 import { toast } from 'sonner';
 import ConfirmDialog from '@/components/confirm-dialog';
 import { EmptyState } from '@/components/empty-state';
-import Heading from '@/components/heading';
+import { PageHeader } from '@/components/page-header';
 import { StatusBadge, statusLabel } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Spinner } from '@/components/ui/spinner';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import {
     Select,
     SelectContent,
@@ -40,6 +41,7 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import { TablePagination } from '@/components/table-pagination';
 import storiesRoutes from '@/routes/stories';
 import { bulk as bulkRoute } from '@/routes/stories';
 import { JsonError, postJson } from '@/lib/http';
@@ -318,7 +320,7 @@ export default function StoriesIndex({
             cell: ({ row }) => (
                 <Link
                     href={storiesRoutes.show({ story: row.original.id })}
-                    className="line-clamp-2 max-w-72 text-sm hover:underline"
+                    className="line-clamp-2 max-w-72 text-sm font-medium hover:underline"
                 >
                     {row.original.text ?? (
                         <span className="text-muted-foreground">—</span>
@@ -356,7 +358,7 @@ export default function StoriesIndex({
             cell: ({ row }) =>
                 row.original.last_error ? (
                     <span
-                        className="line-clamp-2 max-w-64 text-xs text-red-600 dark:text-red-400"
+                        className="line-clamp-2 max-w-64 text-xs text-destructive-foreground"
                         title={row.original.last_error}
                     >
                         {row.original.last_error}
@@ -377,32 +379,38 @@ export default function StoriesIndex({
     return (
         <>
             <Head title="Stories" />
-            <div className="flex h-full flex-1 flex-col gap-4">
-                <div className="flex flex-wrap items-end justify-between gap-3">
-                    <Heading
-                        title="Stories"
-                        description="Scheduled WhatsApp status updates via your WAHA session."
-                    />
-                    <Button asChild className="mb-8">
-                        <Link href={storiesRoutes.create()}>
-                            <Plus className="size-4" /> Schedule story
-                        </Link>
-                    </Button>
-                </div>
+            <div className="flex h-full flex-1 flex-col gap-6">
+                <PageHeader
+                    title="Stories"
+                    description="Scheduled WhatsApp status updates via your WAHA session."
+                    actions={
+                        <Button asChild>
+                            <Link href={storiesRoutes.create()}>
+                                <Plus className="size-4" /> Schedule story
+                            </Link>
+                        </Button>
+                    }
+                />
 
-                <Card>
-                    <CardContent className="flex flex-wrap items-end gap-3 py-4">
+                <Card className="py-0">
+                    <CardContent className="grid grid-cols-2 gap-3 py-4 sm:flex sm:flex-wrap sm:items-end">
                         <div className="grid gap-1.5">
-                            <span className="text-xs text-muted-foreground">
+                            <Label
+                                htmlFor="stories-filter-status"
+                                className="text-xs text-muted-foreground"
+                            >
                                 Status
-                            </span>
+                            </Label>
                             <Select
                                 value={draft.status}
                                 onValueChange={(value) =>
                                     setDraft((d) => ({ ...d, status: value }))
                                 }
                             >
-                                <SelectTrigger className="w-36">
+                                <SelectTrigger
+                                    id="stories-filter-status"
+                                    className="w-full capitalize sm:w-36"
+                                >
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -417,30 +425,46 @@ export default function StoriesIndex({
                                         'expired',
                                         'canceled',
                                     ].map((status) => (
-                                        <SelectItem key={status} value={status}>
-                                            {status}
+                                        <SelectItem
+                                            key={status}
+                                            value={status}
+                                            className="capitalize"
+                                        >
+                                            {status === 'all'
+                                                ? 'all'
+                                                : statusLabel(status)}
                                         </SelectItem>
                                     ))}
                                 </SelectContent>
                             </Select>
                         </div>
                         <div className="grid gap-1.5">
-                            <span className="text-xs text-muted-foreground">
+                            <Label
+                                htmlFor="stories-filter-type"
+                                className="text-xs text-muted-foreground"
+                            >
                                 Type
-                            </span>
+                            </Label>
                             <Select
                                 value={draft.type}
                                 onValueChange={(value) =>
                                     setDraft((d) => ({ ...d, type: value }))
                                 }
                             >
-                                <SelectTrigger className="w-28">
+                                <SelectTrigger
+                                    id="stories-filter-type"
+                                    className="w-full capitalize sm:w-28"
+                                >
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
                                     {['all', 'text', 'image', 'video'].map(
                                         (type) => (
-                                            <SelectItem key={type} value={type}>
+                                            <SelectItem
+                                                key={type}
+                                                value={type}
+                                                className="capitalize"
+                                            >
                                                 {type}
                                             </SelectItem>
                                         ),
@@ -449,10 +473,14 @@ export default function StoriesIndex({
                             </Select>
                         </div>
                         <div className="grid gap-1.5">
-                            <span className="text-xs text-muted-foreground">
+                            <Label
+                                htmlFor="stories-filter-from"
+                                className="text-xs text-muted-foreground"
+                            >
                                 From
-                            </span>
+                            </Label>
                             <Input
+                                id="stories-filter-from"
                                 type="date"
                                 value={draft.from}
                                 onChange={(e) =>
@@ -461,14 +489,18 @@ export default function StoriesIndex({
                                         from: e.target.value,
                                     }))
                                 }
-                                className="w-40"
+                                className="w-full sm:w-40"
                             />
                         </div>
                         <div className="grid gap-1.5">
-                            <span className="text-xs text-muted-foreground">
+                            <Label
+                                htmlFor="stories-filter-to"
+                                className="text-xs text-muted-foreground"
+                            >
                                 To
-                            </span>
+                            </Label>
                             <Input
+                                id="stories-filter-to"
                                 type="date"
                                 value={draft.to}
                                 onChange={(e) =>
@@ -477,11 +509,12 @@ export default function StoriesIndex({
                                         to: e.target.value,
                                     }))
                                 }
-                                className="w-40"
+                                className="w-full sm:w-40"
                             />
                         </div>
                         <Button
                             variant="secondary"
+                            className="col-span-2 sm:col-span-1"
                             onClick={applyFilters}
                             type="button"
                         >
@@ -491,7 +524,7 @@ export default function StoriesIndex({
                 </Card>
 
                 {selected.length > 0 ? (
-                    <Card className="border-primary/30 bg-primary/5">
+                    <Card className="border-primary/30 bg-primary/5 py-0">
                         <CardContent className="flex flex-wrap items-center gap-2 py-3">
                             <span className="text-sm font-medium">
                                 {selected.length} selected
@@ -565,8 +598,7 @@ export default function StoriesIndex({
                                 <Button
                                     type="button"
                                     size="sm"
-                                    variant="ghost"
-                                    className="text-destructive"
+                                    variant="destructive-ghost"
                                     disabled={running !== null}
                                     onClick={() => requestBulk('delete')}
                                 >
@@ -657,7 +689,7 @@ export default function StoriesIndex({
                         description="Schedule your first status story or adjust the filters above."
                     />
                 ) : (
-                    <Card className="pb-2">
+                    <Card className="gap-0 overflow-hidden py-0">
                         <Table>
                             <TableHeader>
                                 {table.getHeaderGroups().map((group) => (
@@ -676,7 +708,14 @@ export default function StoriesIndex({
                             </TableHeader>
                             <TableBody>
                                 {table.getRowModel().rows.map((row) => (
-                                    <TableRow key={row.id}>
+                                    <TableRow
+                                        key={row.id}
+                                        data-state={
+                                            selected.includes(row.original.id)
+                                                ? 'selected'
+                                                : undefined
+                                        }
+                                    >
                                         {row.getVisibleCells().map((cell) => (
                                             <TableCell key={cell.id}>
                                                 {flexRender(
@@ -689,47 +728,18 @@ export default function StoriesIndex({
                                 ))}
                             </TableBody>
                         </Table>
-                        <div className="flex items-center justify-between px-4 py-3 text-sm text-muted-foreground">
-                            <span>
-                                {stories.total}{' '}
-                                {stories.total === 1 ? 'story' : 'stories'} ·
-                                page {stories.current_page} of{' '}
-                                {stories.last_page}
-                            </span>
-                            <span className="flex gap-2">
-                                <Button
-                                    variant="outline"
-                                    size="sm"
-                                    disabled={stories.current_page <= 1}
-                                    onClick={() =>
-                                        router.get(
-                                            storiesRoutes.index(),
-                                            { page: stories.current_page - 1 },
-                                            { preserveState: true },
-                                        )
-                                    }
-                                >
-                                    Previous
-                                </Button>
-                                <Button
-                                    variant="outline"
-                                    size="sm"
-                                    disabled={
-                                        stories.current_page >=
-                                        stories.last_page
-                                    }
-                                    onClick={() =>
-                                        router.get(
-                                            storiesRoutes.index(),
-                                            { page: stories.current_page + 1 },
-                                            { preserveState: true },
-                                        )
-                                    }
-                                >
-                                    Next
-                                </Button>
-                            </span>
-                        </div>
+                        <TablePagination
+                            summary={`${stories.total} ${stories.total === 1 ? 'story' : 'stories'}`}
+                            currentPage={stories.current_page}
+                            lastPage={stories.last_page}
+                            onPageChange={(page) =>
+                                router.get(
+                                    storiesRoutes.index(),
+                                    { page },
+                                    { preserveState: true },
+                                )
+                            }
+                        />
                     </Card>
                 )}
             </div>

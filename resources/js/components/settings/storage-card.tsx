@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { useForm, router } from '@inertiajs/react';
-import { HardDrive, ShieldAlert } from 'lucide-react';
+import { HardDrive } from 'lucide-react';
 import { toast } from 'sonner';
 import ConfirmDialog from '@/components/confirm-dialog';
 import InputError from '@/components/input-error';
+import { Notice } from '@/components/notice';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -16,8 +17,10 @@ import {
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { NativeSelect } from '@/components/ui/native-select';
 import { Spinner } from '@/components/ui/spinner';
 import { postJson } from '@/lib/http';
+import { toneBadge } from '@/lib/tones';
 import {
     cleanupRun as cleanupRunRoute,
     clearSecret as clearSecretRoute,
@@ -260,15 +263,11 @@ export function StorageCard({ storage }: { storage: StorageSettings }) {
                     className="space-y-4"
                 >
                     {connection.credentials_unreadable && (
-                        <div className="flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive dark:text-red-400">
-                            <ShieldAlert
-                                className="mt-0.5 size-3.5 shrink-0"
-                                aria-hidden
-                            />
+                        <Notice tone="danger" className="text-xs">
                             Stored credentials are unreadable (did APP_KEY
                             change?). Re-enter the access key and secret, then
                             save.
-                        </div>
+                        </Notice>
                     )}
 
                     <div className="grid gap-2 md:max-w-sm">
@@ -448,8 +447,7 @@ export function StorageCard({ storage }: { storage: StorageSettings }) {
                         {connection.has_secret && (
                             <Button
                                 type="button"
-                                variant="ghost"
-                                className="text-destructive"
+                                variant="destructive-ghost"
                                 onClick={() => setClearingSecret(true)}
                             >
                                 Clear secret
@@ -469,8 +467,8 @@ export function StorageCard({ storage }: { storage: StorageSettings }) {
                             <Badge
                                 className={
                                     connection.last_test.status === 'passed'
-                                        ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
-                                        : 'bg-red-500/15 text-red-700 dark:text-red-400'
+                                        ? toneBadge.success
+                                        : toneBadge.danger
                                 }
                             >
                                 {connection.last_test.status ?? 'unknown'}
@@ -515,7 +513,7 @@ export function StorageCard({ storage }: { storage: StorageSettings }) {
                             <Label htmlFor="media_cleanup_frequency">
                                 Frequency
                             </Label>
-                            <select
+                            <NativeSelect
                                 id="media_cleanup_frequency"
                                 value={cleanupForm.data.media_cleanup_frequency}
                                 onChange={(e) => {
@@ -548,13 +546,12 @@ export function StorageCard({ storage }: { storage: StorageSettings }) {
                                         );
                                     }
                                 }}
-                                className="h-9 rounded-md border border-input bg-transparent px-3 text-sm shadow-xs"
                             >
                                 <option value="daily">Daily</option>
                                 <option value="weekly">Weekly</option>
                                 <option value="monthly">Monthly</option>
                                 <option value="custom">Every N days</option>
-                            </select>
+                            </NativeSelect>
                             <InputError
                                 message={
                                     cleanupForm.errors.media_cleanup_frequency
@@ -568,7 +565,7 @@ export function StorageCard({ storage }: { storage: StorageSettings }) {
                                 <Label htmlFor="media_cleanup_day">
                                     Day of week
                                 </Label>
-                                <select
+                                <NativeSelect
                                     id="media_cleanup_day"
                                     value={
                                         cleanupForm.data.media_cleanup_day ?? 1
@@ -579,14 +576,13 @@ export function StorageCard({ storage }: { storage: StorageSettings }) {
                                             Number(e.target.value),
                                         )
                                     }
-                                    className="h-9 rounded-md border border-input bg-transparent px-3 text-sm shadow-xs"
                                 >
                                     {WEEKDAYS.map((name, index) => (
                                         <option key={name} value={index}>
                                             {name}
                                         </option>
                                     ))}
-                                </select>
+                                </NativeSelect>
                                 <InputError
                                     message={
                                         cleanupForm.errors.media_cleanup_day
@@ -601,7 +597,7 @@ export function StorageCard({ storage }: { storage: StorageSettings }) {
                                 <Label htmlFor="media_cleanup_day">
                                     Day of month
                                 </Label>
-                                <select
+                                <NativeSelect
                                     id="media_cleanup_day"
                                     value={
                                         cleanupForm.data.media_cleanup_day ?? 1
@@ -612,7 +608,6 @@ export function StorageCard({ storage }: { storage: StorageSettings }) {
                                             Number(e.target.value),
                                         )
                                     }
-                                    className="h-9 rounded-md border border-input bg-transparent px-3 text-sm shadow-xs"
                                 >
                                     {Array.from(
                                         { length: 28 },
@@ -622,7 +617,7 @@ export function StorageCard({ storage }: { storage: StorageSettings }) {
                                             {day}
                                         </option>
                                     ))}
-                                </select>
+                                </NativeSelect>
                                 <InputError
                                     message={
                                         cleanupForm.errors.media_cleanup_day

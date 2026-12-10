@@ -1,21 +1,7 @@
 import { usePage } from '@inertiajs/react';
+import type { Tone } from '@/lib/tones';
+import { toneBadge, toneDot } from '@/lib/tones';
 import { cn } from '@/lib/utils';
-
-type Tone = 'green' | 'amber' | 'red' | 'gray';
-
-const toneClasses: Record<Tone, string> = {
-    green: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400',
-    amber: 'bg-amber-500/15 text-amber-700 dark:text-amber-400',
-    red: 'bg-red-500/15 text-red-700 dark:text-red-400',
-    gray: 'bg-muted text-muted-foreground',
-};
-
-const dotClasses: Record<Tone, string> = {
-    green: 'bg-emerald-500',
-    amber: 'bg-amber-500',
-    red: 'bg-red-500',
-    gray: 'bg-muted-foreground/50',
-};
 
 /**
  * Top-bar connection summary driven by shared props: never a live probe, only
@@ -28,18 +14,18 @@ export function ConnectionStatusBadge() {
         return null;
     }
 
-    let tone: Tone = 'gray';
+    let tone: Tone = 'neutral';
     let label = 'Not configured';
 
     if (waha.configured) {
         if (waha.lastTestStatus === 'working') {
-            tone = 'green';
+            tone = 'success';
             label = waha.sessionName;
         } else if (waha.lastTestStatus === 'failing') {
-            tone = 'red';
+            tone = 'danger';
             label = `${waha.sessionName} · unreachable`;
         } else {
-            tone = 'amber';
+            tone = 'warning';
             label = `${waha.sessionName} · untested`;
         }
     }
@@ -48,7 +34,7 @@ export function ConnectionStatusBadge() {
         <span
             className={cn(
                 'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium',
-                toneClasses[tone],
+                toneBadge[tone],
             )}
             title={
                 waha.lastTestAt
@@ -57,7 +43,7 @@ export function ConnectionStatusBadge() {
             }
         >
             <span
-                className={cn('size-1.5 rounded-full', dotClasses[tone])}
+                className={cn('size-1.5 rounded-full', toneDot[tone])}
                 aria-hidden
             />
             <span className="max-w-[16ch] truncate">{label}</span>

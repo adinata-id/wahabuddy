@@ -14,6 +14,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { NativeSelect } from '@/components/ui/native-select';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { shortTimezoneLabel } from '@/lib/date';
@@ -305,7 +306,7 @@ export function StoryForm({ story, displayTimezone }: Props) {
                                             {media.original_name}
                                             {media.video_codec === null &&
                                             media.mime_type === 'video/mp4' ? (
-                                                <span className="block text-xs text-amber-600 dark:text-amber-400">
+                                                <span className="block text-xs text-warning">
                                                     codec unknown — ensure H.264
                                                     MP4
                                                 </span>
@@ -352,13 +353,12 @@ export function StoryForm({ story, displayTimezone }: Props) {
                         </div>
                         <div className="grid gap-2">
                             <Label htmlFor="story-timezone">Timezone</Label>
-                            <select
+                            <NativeSelect
                                 id="story-timezone"
                                 value={form.data.timezone}
                                 onChange={(e) =>
                                     form.setData('timezone', e.target.value)
                                 }
-                                className="h-9 rounded-md border border-input bg-transparent px-3 text-sm shadow-xs"
                             >
                                 {Intl.supportedValuesOf('timeZone').map(
                                     (tz) => (
@@ -367,7 +367,7 @@ export function StoryForm({ story, displayTimezone }: Props) {
                                         </option>
                                     ),
                                 )}
-                            </select>
+                            </NativeSelect>
                         </div>
                     </div>
                 </CardContent>

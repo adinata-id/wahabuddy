@@ -26,14 +26,14 @@ export default function PasskeyItem({ passkey, onDelete }: Props) {
     };
 
     return (
-        <div className="flex items-center justify-between border-b p-4 last:border-b-0">
+        <div className="flex items-center justify-between gap-3 border-b p-4 last:border-b-0">
             <div className="flex items-center gap-4">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted">
                     <KeyRound className="h-5 w-5 text-muted-foreground" />
                 </div>
-                <div className="space-y-1">
+                <div className="min-w-0 space-y-1">
                     <div className="flex items-center gap-2.5">
-                        <p className="font-medium tracking-tight">
+                        <p className="truncate font-medium tracking-tight">
                             {passkey.name}
                         </p>
                         {passkey.authenticator && (
@@ -58,11 +58,7 @@ export default function PasskeyItem({ passkey, onDelete }: Props) {
 
             <Dialog>
                 <DialogTrigger asChild>
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-                    >
+                    <Button variant="destructive-ghost" size="sm">
                         <Trash2 className="h-4 w-4" />
                         <span className="sr-only">Remove</span>
                     </Button>

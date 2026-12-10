@@ -2,8 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Head, useForm } from '@inertiajs/react';
 import { Upload } from 'lucide-react';
 import { toast } from 'sonner';
-import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
+import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -108,8 +108,8 @@ export default function BroadcastsCreate({
     return (
         <>
             <Head title="New broadcast" />
-            <div className="flex h-full flex-1 flex-col gap-4">
-                <Heading
+            <div className="flex h-full max-w-3xl flex-1 flex-col gap-6">
+                <PageHeader
                     title="New broadcast"
                     description="Only {name} is supported as a placeholder; recipients are reviewed on the next step."
                 />

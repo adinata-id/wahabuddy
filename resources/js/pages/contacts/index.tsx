@@ -4,11 +4,12 @@ import { RefreshCcw, Search, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import ConfirmDialog from '@/components/confirm-dialog';
 import { EmptyState } from '@/components/empty-state';
-import Heading from '@/components/heading';
+import { PageHeader } from '@/components/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import {
     Select,
     SelectContent,
@@ -24,7 +25,9 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import { TablePagination } from '@/components/table-pagination';
 import contactsRoutes from '@/routes/contacts';
+import { toneBadge } from '@/lib/tones';
 import type { Pagination } from '@/types/wahabuddy';
 
 type ContactRow = {
@@ -109,35 +112,35 @@ export default function Contacts({
     return (
         <>
             <Head title="Contacts" />
-            <div className="flex h-full flex-1 flex-col gap-4">
-                <div className="flex flex-wrap items-end justify-between gap-3">
-                    <Heading
-                        title="Contacts"
-                        description="Synced from WAHA. Syncing never implies consent — opt-in is explicit per recipient."
-                    />
-                    <Button
-                        className="mb-8"
-                        disabled={syncing}
-                        onClick={() => void sync()}
-                    >
-                        <RefreshCcw
-                            className={
-                                syncing ? 'size-4 animate-spin' : 'size-4'
-                            }
-                        />
-                        Sync from WAHA
-                    </Button>
-                </div>
+            <div className="flex h-full flex-1 flex-col gap-6">
+                <PageHeader
+                    title="Contacts"
+                    description="Synced from WAHA. Syncing never implies consent — opt-in is explicit per recipient."
+                    actions={
+                        <Button disabled={syncing} onClick={() => void sync()}>
+                            <RefreshCcw
+                                className={
+                                    syncing ? 'size-4 animate-spin' : 'size-4'
+                                }
+                            />
+                            Sync from WAHA
+                        </Button>
+                    }
+                />
 
-                <Card>
-                    <CardContent className="flex flex-wrap items-end gap-3 py-4">
+                <Card className="py-0">
+                    <CardContent className="grid grid-cols-2 gap-3 py-4 sm:flex sm:flex-wrap sm:items-end">
                         <div className="grid gap-1.5">
-                            <span className="text-xs text-muted-foreground">
+                            <Label
+                                htmlFor="contacts-filter-search"
+                                className="text-xs text-muted-foreground"
+                            >
                                 Search
-                            </span>
+                            </Label>
                             <div className="relative">
-                                <Search className="absolute top-2.5 left-2 size-4 text-muted-foreground" />
+                                <Search className="absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
                                 <Input
+                                    id="contacts-filter-search"
                                     value={search}
                                     onChange={(event) =>
                                         setSearch(event.target.value)
@@ -148,19 +151,25 @@ export default function Contacts({
                                         }
                                     }}
                                     placeholder="Name or chat id…"
-                                    className="w-64 pl-8"
+                                    className="w-full pl-8 sm:w-64"
                                 />
                             </div>
                         </div>
                         <div className="grid gap-1.5">
-                            <span className="text-xs text-muted-foreground">
+                            <Label
+                                htmlFor="contacts-filter-type"
+                                className="text-xs text-muted-foreground"
+                            >
                                 Type
-                            </span>
+                            </Label>
                             <Select
                                 value={type}
                                 onValueChange={(value) => setType(value)}
                             >
-                                <SelectTrigger className="w-32">
+                                <SelectTrigger
+                                    id="contacts-filter-type"
+                                    className="w-full capitalize sm:w-32"
+                                >
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -169,6 +178,7 @@ export default function Contacts({
                                             <SelectItem
                                                 key={option}
                                                 value={option}
+                                                className="capitalize"
                                             >
                                                 {option}
                                             </SelectItem>
@@ -179,6 +189,7 @@ export default function Contacts({
                         </div>
                         <Button
                             variant="secondary"
+                            className="col-span-2 sm:col-span-1"
                             type="button"
                             onClick={applyFilters}
                         >
@@ -194,7 +205,7 @@ export default function Contacts({
                         description="Run a sync to pull contacts and groups from your connected WAHA session."
                     />
                 ) : (
-                    <Card className="pb-2">
+                    <Card className="gap-0 overflow-hidden py-0">
                         <Table>
                             <TableHeader>
                                 <TableRow>
@@ -202,7 +213,9 @@ export default function Contacts({
                                     <TableHead>Chat id</TableHead>
                                     <TableHead>Type</TableHead>
                                     <TableHead>Consent</TableHead>
-                                    <TableHead />
+                                    <TableHead>
+                                        <span className="sr-only">Actions</span>
+                                    </TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -215,7 +228,7 @@ export default function Contacts({
                                                 </span>
                                             )}
                                         </TableCell>
-                                        <TableCell className="font-mono text-xs">
+                                        <TableCell className="max-w-56 truncate font-mono text-xs">
                                             {contact.chat_id}
                                         </TableCell>
                                         <TableCell>
@@ -225,15 +238,25 @@ export default function Contacts({
                                         </TableCell>
                                         <TableCell>
                                             {contact.opted_in ? (
-                                                <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-400">
+                                                <Badge
+                                                    className={
+                                                        toneBadge.success
+                                                    }
+                                                >
                                                     opted in
                                                 </Badge>
                                             ) : contact.opted_out_at ? (
-                                                <Badge className="bg-red-500/15 text-red-700 dark:text-red-400">
+                                                <Badge
+                                                    className={toneBadge.danger}
+                                                >
                                                     opted out
                                                 </Badge>
                                             ) : (
-                                                <Badge className="bg-amber-500/15 text-amber-700 dark:text-amber-400">
+                                                <Badge
+                                                    className={
+                                                        toneBadge.warning
+                                                    }
+                                                >
                                                     no consent
                                                 </Badge>
                                             )}
@@ -242,8 +265,7 @@ export default function Contacts({
                                             {contact.opted_in ? (
                                                 <Button
                                                     size="sm"
-                                                    variant="ghost"
-                                                    className="text-destructive"
+                                                    variant="destructive-ghost"
                                                     disabled={
                                                         consentForm.processing
                                                     }
@@ -275,50 +297,18 @@ export default function Contacts({
                                 ))}
                             </TableBody>
                         </Table>
-                        <div className="flex items-center justify-between px-4 py-3 text-sm text-muted-foreground">
-                            <span>
-                                {contacts.total} ent
-                                {contacts.total === 1 ? 'ry' : 'ries'} · page{' '}
-                                {contacts.current_page} of {contacts.last_page}
-                            </span>
-                            <span className="flex gap-2">
-                                <Button
-                                    variant="outline"
-                                    size="sm"
-                                    disabled={contacts.current_page <= 1}
-                                    onClick={() =>
-                                        router.get(
-                                            contactsRoutes.index(),
-                                            {
-                                                page: contacts.current_page - 1,
-                                            },
-                                            { preserveState: true },
-                                        )
-                                    }
-                                >
-                                    Previous
-                                </Button>
-                                <Button
-                                    variant="outline"
-                                    size="sm"
-                                    disabled={
-                                        contacts.current_page >=
-                                        contacts.last_page
-                                    }
-                                    onClick={() =>
-                                        router.get(
-                                            contactsRoutes.index(),
-                                            {
-                                                page: contacts.current_page + 1,
-                                            },
-                                            { preserveState: true },
-                                        )
-                                    }
-                                >
-                                    Next
-                                </Button>
-                            </span>
-                        </div>
+                        <TablePagination
+                            summary={`${contacts.total} ${contacts.total === 1 ? 'entry' : 'entries'}`}
+                            currentPage={contacts.current_page}
+                            lastPage={contacts.last_page}
+                            onPageChange={(page) =>
+                                router.get(
+                                    contactsRoutes.index(),
+                                    { page },
+                                    { preserveState: true },
+                                )
+                            }
+                        />
                     </Card>
                 )}
 

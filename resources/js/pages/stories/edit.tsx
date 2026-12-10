@@ -1,5 +1,5 @@
 import { Head } from '@inertiajs/react';
-import Heading from '@/components/heading';
+import { PageHeader } from '@/components/page-header';
 import { StoryForm } from '@/components/stories/story-form';
 import stories from '@/routes/stories';
 import type { MediaFileItem, StoryDetail } from '@/types/wahabuddy';
@@ -16,8 +16,8 @@ export default function StoriesEdit({
     return (
         <>
             <Head title={`Edit story #${story.id}`} />
-            <div className="flex h-full flex-1 flex-col gap-4">
-                <Heading
+            <div className="flex h-full max-w-3xl flex-1 flex-col gap-6">
+                <PageHeader
                     title="Edit story"
                     description="Editing is only possible while the story is pending or failed and has never been sent."
                 />

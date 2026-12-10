@@ -3,6 +3,8 @@ import { Head, Link, router, useForm } from '@inertiajs/react';
 import { Pencil, RotateCcw, Send, Trash, Trash2, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import ConfirmDialog from '@/components/confirm-dialog';
+import { Notice } from '@/components/notice';
+import { PageHeader } from '@/components/page-header';
 import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -91,121 +93,120 @@ export default function StoriesShow({
     return (
         <>
             <Head title={`Story #${story.id}`} />
-            <div className="flex h-full flex-1 flex-col gap-4">
-                <div className="flex flex-wrap items-end justify-between gap-3">
-                    <div className="mb-8 space-y-0.5">
-                        <div className="flex items-center gap-3">
-                            <h2 className="text-xl font-semibold tracking-tight">
-                                Story #{story.id}
-                            </h2>
-                            <StatusBadge status={story.status} />
-                        </div>
-                        <p className="text-sm text-muted-foreground">
-                            {story.type} status · {story.attempts} send
-                            attempt(s)
-                        </p>
-                    </div>
-                    <div className="mb-8 flex flex-wrap gap-2">
-                        {story.editable ? (
-                            <Button asChild variant="secondary">
-                                <Link href={editRoute({ story: story.id })}>
-                                    <Pencil className="size-4" /> Edit
-                                </Link>
-                            </Button>
-                        ) : null}
+            <div className="flex h-full flex-1 flex-col gap-6">
+                <PageHeader
+                    title={`Story #${story.id}`}
+                    badge={<StatusBadge status={story.status} />}
+                    description={`${story.type} status · ${story.attempts} send attempt(s)`}
+                    actions={
+                        <>
+                            {story.editable ? (
+                                <Button asChild variant="secondary">
+                                    <Link href={editRoute({ story: story.id })}>
+                                        <Pencil className="size-4" /> Edit
+                                    </Link>
+                                </Button>
+                            ) : null}
 
-                        {[
-                            'pending',
-                            'failed',
-                            'failed_max',
-                            'expired',
-                            'canceled',
-                        ].includes(story.status) ? (
-                            <Button
-                                disabled={actionForm.processing}
-                                onClick={() => setConfirming('send_now')}
-                            >
-                                <Send className="size-4" /> Send now
-                            </Button>
-                        ) : null}
+                            {[
+                                'pending',
+                                'failed',
+                                'failed_max',
+                                'expired',
+                                'canceled',
+                            ].includes(story.status) ? (
+                                <Button
+                                    disabled={actionForm.processing}
+                                    onClick={() => setConfirming('send_now')}
+                                >
+                                    <Send className="size-4" /> Send now
+                                </Button>
+                            ) : null}
 
-                        {[
-                            'failed',
-                            'failed_max',
-                            'expired',
-                            'canceled',
-                        ].includes(story.status) ? (
-                            <Button
-                                variant="secondary"
-                                disabled={actionForm.processing}
-                                onClick={() =>
-                                    actionForm.post(
-                                        retryRoute.url({ story: story.id }),
-                                        {
-                                            onSuccess: () =>
-                                                toast.success(
-                                                    'New retry cycle opened.',
-                                                ),
-                                        },
-                                    )
-                                }
-                            >
-                                <RotateCcw className="size-4" /> Retry now
-                            </Button>
-                        ) : null}
+                            {[
+                                'failed',
+                                'failed_max',
+                                'expired',
+                                'canceled',
+                            ].includes(story.status) ? (
+                                <Button
+                                    variant="secondary"
+                                    disabled={actionForm.processing}
+                                    onClick={() =>
+                                        actionForm.post(
+                                            retryRoute.url({ story: story.id }),
+                                            {
+                                                onSuccess: () =>
+                                                    toast.success(
+                                                        'New retry cycle opened.',
+                                                    ),
+                                            },
+                                        )
+                                    }
+                                >
+                                    <RotateCcw className="size-4" /> Retry now
+                                </Button>
+                            ) : null}
 
-                        {[
-                            'pending',
-                            'failed',
-                            'failed_max',
-                            'expired',
-                        ].includes(story.status) ? (
-                            <Button
-                                variant="ghost"
-                                disabled={actionForm.processing}
-                                onClick={() => setConfirming('cancel')}
-                            >
-                                <XCircle className="size-4" /> Cancel
-                            </Button>
-                        ) : null}
+                            {[
+                                'pending',
+                                'failed',
+                                'failed_max',
+                                'expired',
+                            ].includes(story.status) ? (
+                                <Button
+                                    variant="ghost"
+                                    disabled={actionForm.processing}
+                                    onClick={() => setConfirming('cancel')}
+                                >
+                                    <XCircle className="size-4" /> Cancel
+                                </Button>
+                            ) : null}
 
-                        {story.status === 'unknown' ? (
-                            <Button
-                                variant="secondary"
-                                onClick={() => setResolveOpen((open) => !open)}
-                            >
-                                Resolve unknown…
-                            </Button>
-                        ) : null}
+                            {story.status === 'unknown' ? (
+                                <Button
+                                    variant="secondary"
+                                    onClick={() =>
+                                        setResolveOpen((open) => !open)
+                                    }
+                                >
+                                    Resolve unknown…
+                                </Button>
+                            ) : null}
 
-                        {story.status === 'sent' && story.waha_key_id ? (
-                            <Button
-                                variant="ghost"
-                                disabled={actionForm.processing}
-                                onClick={() => setConfirming('delete_remote')}
-                            >
-                                <Trash className="size-4" /> Delete on WhatsApp
-                            </Button>
-                        ) : null}
+                            {story.status === 'sent' && story.waha_key_id ? (
+                                <Button
+                                    variant="ghost"
+                                    disabled={actionForm.processing}
+                                    onClick={() =>
+                                        setConfirming('delete_remote')
+                                    }
+                                >
+                                    <Trash className="size-4" /> Delete on
+                                    WhatsApp
+                                </Button>
+                            ) : null}
 
-                        {story.status !== 'sending' &&
-                        story.status !== 'unknown' ? (
-                            <Button
-                                variant="ghost"
-                                className="text-destructive"
-                                disabled={deleteForm.processing}
-                                onClick={() => setConfirming('delete_local')}
-                            >
-                                {deleteForm.processing ? (
-                                    <Spinner />
-                                ) : (
-                                    <Trash2 className="size-4" />
-                                )}
-                                Delete record
-                            </Button>
-                        ) : null}
-                    </div>
-                </div>
+                            {story.status !== 'sending' &&
+                            story.status !== 'unknown' ? (
+                                <Button
+                                    variant="destructive-ghost"
+                                    disabled={deleteForm.processing}
+                                    onClick={() =>
+                                        setConfirming('delete_local')
+                                    }
+                                >
+                                    {deleteForm.processing ? (
+                                        <Spinner />
+                                    ) : (
+                                        <Trash2 className="size-4" />
+                                    )}
+                                    Delete record
+                                </Button>
+                            ) : null}
+                        </>
+                    }
+                />
 
                 {resolveOpen && story.status === 'unknown' ? (
                     <Card>
@@ -292,7 +293,7 @@ export default function StoriesShow({
                 ) : null}
 
                 <div className="grid gap-4 lg:grid-cols-2">
-                    <Card>
+                    <Card className="min-w-0">
                         <CardHeader>
                             <CardTitle>Content</CardTitle>
                             <CardDescription>
@@ -324,13 +325,13 @@ export default function StoriesShow({
                                         <img
                                             src={story.media.url}
                                             alt={story.media.original_name}
-                                            className="max-h-64 rounded-lg border"
+                                            className="max-h-64 max-w-full rounded-lg border"
                                         />
                                     ) : (
                                         <video
                                             src={story.media.url}
                                             controls
-                                            className="max-h-64 rounded-lg border"
+                                            className="max-h-64 max-w-full rounded-lg border"
                                         />
                                     )}
                                     <p className="text-xs text-muted-foreground">
@@ -347,7 +348,7 @@ export default function StoriesShow({
                                 <p className="text-sm">{story.text}</p>
                             ) : null}
 
-                            <dl className="grid grid-cols-2 gap-x-4 gap-y-1 border-t pt-3 text-xs text-muted-foreground">
+                            <dl className="grid grid-cols-1 gap-x-4 gap-y-1.5 border-t pt-3 text-xs text-muted-foreground sm:grid-cols-2">
                                 <div>
                                     <dt className="inline">Sent at: </dt>
                                     <dd className="inline">
@@ -364,32 +365,32 @@ export default function StoriesShow({
                                 </div>
                                 <div>
                                     <dt className="inline">Message id: </dt>
-                                    <dd className="inline font-mono">
+                                    <dd className="inline font-mono break-all">
                                         {story.waha_message_id ?? '—'}
                                     </dd>
                                 </div>
                                 <div>
                                     <dt className="inline">Key id: </dt>
-                                    <dd className="inline font-mono">
+                                    <dd className="inline font-mono break-all">
                                         {story.waha_key_id ?? '—'}
                                     </dd>
                                 </div>
                             </dl>
 
                             {story.last_error ? (
-                                <p className="rounded-lg bg-red-500/10 p-3 text-xs text-red-700 dark:text-red-400">
+                                <Notice tone="danger" className="text-xs">
                                     {story.last_error_code ? (
                                         <strong>
                                             {story.last_error_code}:{' '}
                                         </strong>
                                     ) : null}
                                     {story.last_error}
-                                </p>
+                                </Notice>
                             ) : null}
                         </CardContent>
                     </Card>
 
-                    <Card className="pb-2">
+                    <Card className="gap-4 overflow-hidden pb-0">
                         <CardHeader>
                             <CardTitle>History</CardTitle>
                             <CardDescription>

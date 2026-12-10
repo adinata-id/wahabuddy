@@ -16,13 +16,15 @@ export function EmptyState({
     className?: string;
 }) {
     return (
-        <Card className={cn('border-dashed', className)}>
+        <Card className={cn('border-dashed shadow-none', className)}>
             <CardContent className="flex flex-col items-center justify-center gap-3 py-12 text-center">
                 {Icon ? (
-                    <Icon
-                        className="size-10 text-muted-foreground/60"
-                        aria-hidden
-                    />
+                    <span className="flex size-12 items-center justify-center rounded-full bg-muted">
+                        <Icon
+                            className="size-5 text-muted-foreground"
+                            aria-hidden
+                        />
+                    </span>
                 ) : null}
                 <div className="space-y-1">
                     <p className="text-sm font-medium">{title}</p>

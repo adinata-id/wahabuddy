@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { NativeSelect } from '@/components/ui/native-select';
 import { Spinner } from '@/components/ui/spinner';
 import { update as updateRoute } from '@/routes/settings/preferences';
 import type { AppPreferences } from '@/types/wahabuddy';
@@ -61,20 +62,19 @@ export function PreferencesCard({
                         <Label htmlFor="display_timezone">
                             Display timezone
                         </Label>
-                        <select
+                        <NativeSelect
                             id="display_timezone"
                             value={form.data.display_timezone}
                             onChange={(e) =>
                                 form.setData('display_timezone', e.target.value)
                             }
-                            className="h-9 rounded-md border border-input bg-transparent px-3 text-sm shadow-xs"
                         >
                             {timezones.map((tz) => (
                                 <option key={tz} value={tz}>
                                     {tz}
                                 </option>
                             ))}
-                        </select>
+                        </NativeSelect>
                         <InputError message={form.errors.display_timezone} />
                     </div>
 

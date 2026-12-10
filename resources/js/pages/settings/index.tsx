@@ -1,14 +1,13 @@
 import { Head, Link } from '@inertiajs/react';
-import { CircleUserRound, KeyRound, Palette } from 'lucide-react';
+import { CircleUserRound } from 'lucide-react';
+import { PageHeader } from '@/components/page-header';
 import { CapabilitiesCard } from '@/components/settings/capabilities-card';
 import { ConnectionCard } from '@/components/settings/connection-card';
 import { PreferencesCard } from '@/components/settings/preferences-card';
 import { StorageCard } from '@/components/settings/storage-card';
-import Heading from '@/components/heading';
+import { Button } from '@/components/ui/button';
 import settings from '@/routes/settings';
-import { edit as editAppearance } from '@/routes/appearance';
 import { edit as editProfile } from '@/routes/profile';
-import { edit as editSecurity } from '@/routes/security';
 import type {
     AppPreferences,
     ConnectionSettings,
@@ -30,42 +29,27 @@ export default function Settings({
         <>
             <Head title="Settings" />
             <div className="flex h-full flex-1 flex-col gap-6">
-                <Heading
+                <PageHeader
                     title="Settings"
                     description="WAHA connection, capabilities, and operational preferences for this installation."
+                    actions={
+                        <Button asChild variant="outline">
+                            <Link href={editProfile()}>
+                                <CircleUserRound /> Account settings
+                            </Link>
+                        </Button>
+                    }
                 />
 
-                <ConnectionCard connection={connection} />
-                <CapabilitiesCard capabilities={connection.capabilities} />
-                <PreferencesCard
-                    preferences={preferences}
-                    timezones={timezones}
-                />
-                <StorageCard storage={storage} />
-
-                <nav className="flex flex-wrap gap-3 pb-6 text-sm text-muted-foreground">
-                    <Link
-                        href={editProfile()}
-                        className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 hover:bg-accent"
-                    >
-                        <CircleUserRound className="size-4" aria-hidden />
-                        Account profile
-                    </Link>
-                    <Link
-                        href={editSecurity()}
-                        className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 hover:bg-accent"
-                    >
-                        <KeyRound className="size-4" aria-hidden />
-                        Security
-                    </Link>
-                    <Link
-                        href={editAppearance()}
-                        className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 hover:bg-accent"
-                    >
-                        <Palette className="size-4" aria-hidden />
-                        Appearance
-                    </Link>
-                </nav>
+                <div className="flex max-w-3xl flex-col gap-6">
+                    <ConnectionCard connection={connection} />
+                    <CapabilitiesCard capabilities={connection.capabilities} />
+                    <PreferencesCard
+                        preferences={preferences}
+                        timezones={timezones}
+                    />
+                    <StorageCard storage={storage} />
+                </div>
             </div>
         </>
     );

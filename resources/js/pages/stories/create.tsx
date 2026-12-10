@@ -1,5 +1,5 @@
 import { Head } from '@inertiajs/react';
-import Heading from '@/components/heading';
+import { PageHeader } from '@/components/page-header';
 import { StoryForm } from '@/components/stories/story-form';
 import stories from '@/routes/stories';
 import type { MediaFileItem } from '@/types/wahabuddy';
@@ -14,8 +14,8 @@ export default function StoriesCreate({
     return (
         <>
             <Head title="Schedule story" />
-            <div className="flex h-full flex-1 flex-col gap-4">
-                <Heading
+            <div className="flex h-full max-w-3xl flex-1 flex-col gap-6">
+                <PageHeader
                     title="Schedule a story"
                     description="Your status will be posted through the configured WAHA session at the scheduled time (display timezone)."
                 />

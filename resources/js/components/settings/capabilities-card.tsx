@@ -6,6 +6,7 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
+import { toneBadge } from '@/lib/tones';
 import type { CapabilityInfo } from '@/types/wahabuddy';
 
 const LABELS: Record<string, string> = {
@@ -21,11 +22,11 @@ const LABELS: Record<string, string> = {
 function capabilityClass(state: CapabilityInfo['state']): string {
     switch (state) {
         case 'supported':
-            return 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400';
+            return toneBadge.success;
         case 'unsupported':
-            return 'bg-red-500/15 text-red-700 dark:text-red-400';
+            return toneBadge.danger;
         default:
-            return 'bg-amber-500/15 text-amber-700 dark:text-amber-400';
+            return toneBadge.warning;
     }
 }
 
@@ -50,7 +51,9 @@ export function CapabilitiesCard({
                             key={key}
                             className="flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm"
                         >
-                            <span>{LABELS[key] ?? key}</span>
+                            <span className="min-w-0 truncate">
+                                {LABELS[key] ?? key}
+                            </span>
                             <span className="flex items-center gap-1.5">
                                 <Badge className={capabilityClass(info.state)}>
                                     {info.state}
